@@ -25,7 +25,7 @@
   <link rel="manifest" href="assets/site.webmanifest">
 
   <title>Donate — JetPhotos+</title>
-  <link rel="stylesheet" href="style.css?v=2.2.0">
+  <link rel="stylesheet" href="style.css?v=2.2.1">
 </head>
 <body>
   <div class="photo-background" aria-hidden="true">
@@ -41,7 +41,7 @@
     </a>
     <div class="top-actions">
       <a class="top-pill-link" href="index.html" data-i18n="backHome">Home</a>
-      <button class="language-toggle" id="languageToggle" type="button" data-lang="en" aria-label="Switch to Portuguese" title="Switch to Portuguese">EN</button>
+      <button class="language-toggle" id="languageToggle" type="button" data-lang="en" aria-label="Switch to Portuguese" title="Switch to Portuguese"><span class="language-toggle-label">EN</span></button>
       <a class="github-link" href="https://github.com/samuelffer/jetphotosplus" target="_blank" rel="noreferrer" aria-label="View on GitHub" title="View on GitHub" data-i18n-attr="aria-label:githubView|title:githubView">
         <img src="assets/icons/github.png" alt="">
       </a>
@@ -182,7 +182,8 @@
       const languageToggle = document.getElementById('languageToggle');
       if (languageToggle) {
         languageToggle.dataset.lang = active;
-        languageToggle.textContent = active === 'pt' ? 'PT-BR' : 'EN';
+        const labelEl = languageToggle.querySelector('.language-toggle-label') || languageToggle;
+        labelEl.textContent = active === 'pt' ? 'PT-BR' : 'EN';
         const label = active === 'pt' ? 'Switch to English' : 'Mudar para Português (Brasil)';
         languageToggle.setAttribute('aria-label', label);
         languageToggle.setAttribute('title', label);
@@ -203,11 +204,29 @@
       window.dispatchEvent(new CustomEvent('jpp:languagechange', { detail: { lang: active } }));
     }
 
+    let langSwitchTimer = null;
+    function switchLanguageSmoothly(nextLanguage) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        applyLanguage(nextLanguage, true);
+        return;
+      }
+      if (langSwitchTimer) clearTimeout(langSwitchTimer);
+      document.body.classList.add('is-lang-switching');
+      const languageToggle = document.getElementById('languageToggle');
+      if (languageToggle) languageToggle.dataset.lang = nextLanguage;
+      langSwitchTimer = setTimeout(() => {
+        applyLanguage(nextLanguage, true);
+        requestAnimationFrame(() => document.body.classList.remove('is-lang-switching'));
+        langSwitchTimer = null;
+      }, 135);
+    }
+
     const languageToggle = document.getElementById('languageToggle');
     if (languageToggle) {
       languageToggle.addEventListener('click', () => {
         const nextLanguage = window.JPP_LANG === 'pt' ? 'en' : 'pt';
-        applyLanguage(nextLanguage, true);
+        switchLanguageSmoothly(nextLanguage);
       });
     }
 

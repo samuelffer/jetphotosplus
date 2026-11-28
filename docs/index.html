@@ -32,7 +32,7 @@
   <link rel="manifest" href="assets/site.webmanifest">
 
   <title>JetPhotos+</title>
-  <link rel="stylesheet" href="style.css?v=2.2.0">
+  <link rel="stylesheet" href="style.css?v=2.2.1">
   <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js" defer></script>
 </head>
 <body>
@@ -49,7 +49,7 @@
     </a>
     <div class="top-actions">
       <a class="top-pill-link" href="doar.html" data-i18n="donateLink">Donate</a>
-      <button class="language-toggle" id="languageToggle" type="button" data-lang="en" aria-label="Switch to Portuguese" title="Switch to Portuguese">EN</button>
+      <button class="language-toggle" id="languageToggle" type="button" data-lang="en" aria-label="Switch to Portuguese" title="Switch to Portuguese"><span class="language-toggle-label">EN</span></button>
       <a class="github-link" href="https://github.com/samuelffer/jetphotosplus" target="_blank" rel="noreferrer" aria-label="View on GitHub" title="View on GitHub" data-i18n-attr="aria-label:githubView|title:githubView">
         <img src="assets/icons/github.png" alt="">
       </a>
@@ -111,6 +111,14 @@
 
         <details class="faq-item">
           <summary>
+            <span data-i18n="faq3Question">Does it work on mobile?</span>
+            <span class="faq-icon" aria-hidden="true"><img src="assets/icons/chevron-down.png" alt=""></span>
+          </summary>
+          <div class="faq-answer"><p data-i18n="faq3Answer">Yes. JetPhotos+ works on mobile using browsers that support installing extensions from a .zip file (such as Quetta, Lemur, Kiwi Browser, or Orion), with an interface adapted for smaller screens.</p></div>
+        </details>
+
+        <details class="faq-item">
+          <summary>
             <span data-i18n="faq4Question">How do I report a bug or suggest a feature?</span>
             <span class="faq-icon" aria-hidden="true"><img src="assets/icons/chevron-down.png" alt=""></span>
           </summary>
@@ -141,13 +149,17 @@
     <div class="dialog-head">
       <div class="dialog-head-left">
         <h2 data-i18n="installModalTitle">How to install</h2>
-        <p class="dialog-subtitle" data-i18n="installModalSubtitle">Quick setup for Chrome, Edge, Brave, and Opera</p>
+        <p class="dialog-subtitle" data-i18n="installModalSubtitle">Quick setup for PC and mobile browsers</p>
       </div>
       <button id="closeInstallGuide" class="close" type="button" aria-label="Close" data-i18n-attr="aria-label:close">
         <img src="assets/icons/close.png" alt="">
       </button>
     </div>
-    <div class="dialog-card install-steps-card">
+    <div class="install-tabs" role="tablist" aria-label="Platform">
+      <button class="install-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="installPanelPc" data-install-tab="pc" data-i18n="installTabPc">PC</button>
+      <button class="install-tab" type="button" role="tab" aria-selected="false" aria-controls="installPanelMobile" data-install-tab="mobile" data-i18n="installTabMobile">Mobile</button>
+    </div>
+    <div id="installPanelPc" class="dialog-card install-steps-card" role="tabpanel">
       <div class="install-step-row">
         <span class="install-step-num">1</span>
         <div class="install-step-body">
@@ -167,6 +179,29 @@
         <div class="install-step-body">
           <span class="install-step-title" data-i18n="installStep3Title">Load the unpacked folder</span>
           <span class="install-step-desc" data-i18n-html="installStep3Desc">Click <strong>Load unpacked</strong> and select the extracted JetPhotos+ folder. You are ready to browse JetPhotos!</span>
+        </div>
+      </div>
+    </div>
+    <div id="installPanelMobile" class="dialog-card install-steps-card" role="tabpanel" hidden>
+      <div class="install-step-row">
+        <span class="install-step-num">1</span>
+        <div class="install-step-body">
+          <span class="install-step-title" data-i18n="installMobileStep1Title">Use a compatible browser</span>
+          <span class="install-step-desc" data-i18n="installMobileStep1Desc">Install a mobile browser that supports installing extensions via .zip file (such as Quetta, Lemur, Kiwi Browser, or Orion).</span>
+        </div>
+      </div>
+      <div class="install-step-row">
+        <span class="install-step-num">2</span>
+        <div class="install-step-body">
+          <span class="install-step-title" data-i18n="installMobileStep2Title">Download the release ZIP</span>
+          <span class="install-step-desc" data-i18n="installMobileStep2Desc">Tap Download on this page to save the latest JetPhotos+ .zip file to your phone (no need to extract if your browser installs .zip directly).</span>
+        </div>
+      </div>
+      <div class="install-step-row">
+        <span class="install-step-num">3</span>
+        <div class="install-step-body">
+          <span class="install-step-title" data-i18n="installMobileStep3Title">Install from ZIP in Extensions</span>
+          <span class="install-step-desc" data-i18n-html="installMobileStep3Desc">Open the browser's <strong>Extensions</strong> menu, enable <strong>Developer mode</strong> if required, tap <strong>Install from .zip / .crx</strong> and select the downloaded file.</span>
         </div>
       </div>
     </div>
@@ -220,6 +255,8 @@
         faq1Answer: 'No. JetPhotos+ is an independent, community-created project and has no affiliation with, sponsorship from, or endorsement by JetPhotos.com.',
         faq2Question: 'Is it safe to install?',
         faq2Answer: 'Yes. The project source code is open and publicly available on GitHub, allowing anyone to inspect and audit it before installing.',
+        faq3Question: 'Does it work on mobile?',
+        faq3Answer: 'Yes. JetPhotos+ works on mobile using browsers that support installing extensions from a .zip file (such as Quetta, Lemur, Kiwi Browser, or Orion), with an interface adapted for smaller screens.',
         faq4Question: 'How do I report a bug or suggest a feature?',
         faq4Answer: 'You can share feedback, suggest features, or report issues in the <a href="https://github.com/samuelffer/jetphotosplus/issues" target="_blank" rel="noreferrer">GitHub repository Issues section</a>.',
         faq5Question: 'Does the extension collect my data?',
@@ -227,13 +264,21 @@
         faq6Question: 'Who is behind JetPhotos+?',
         faq6Answer: 'JetPhotos+ is developed and maintained by Samuel Ferreira, with ideas and daily testing from the Amigos do JetPhotos community.',
         installModalTitle: 'How to install',
-        installModalSubtitle: 'Quick setup for Chrome, Edge, Brave, and Opera',
+        installModalSubtitle: 'Quick setup for PC and mobile browsers',
+        installTabPc: 'PC',
+        installTabMobile: 'Mobile',
         installStep1Title: 'Download and extract the ZIP',
         installStep1Desc: 'Click Download to get the latest release ZIP and extract it to a permanent folder on your computer.',
         installStep2Title: 'Enable Developer mode',
         installStep2Desc: 'Open <code>chrome://extensions</code> in your browser and turn on the <strong>Developer mode</strong> switch in the top-right corner.',
         installStep3Title: 'Load the unpacked folder',
         installStep3Desc: 'Click <strong>Load unpacked</strong> and select the extracted JetPhotos+ folder. You are ready to browse JetPhotos!',
+        installMobileStep1Title: 'Use a compatible browser',
+        installMobileStep1Desc: 'Install a mobile browser that supports installing extensions via .zip file (such as Quetta, Lemur, Kiwi Browser, or Orion).',
+        installMobileStep2Title: 'Download the release ZIP',
+        installMobileStep2Desc: 'Tap Download on this page to save the latest JetPhotos+ .zip file to your phone (no need to extract if your browser installs .zip directly).',
+        installMobileStep3Title: 'Install from ZIP in Extensions',
+        installMobileStep3Desc: 'Open the browser\'s <strong>Extensions</strong> menu, enable <strong>Developer mode</strong> if required, tap <strong>Install from .zip / .crx</strong> and select the downloaded file.',
         close: 'Close',
         loadingRelease: 'Checking latest release...',
         currentReleaseFallback: 'Latest release',
@@ -260,6 +305,8 @@
         faq1Answer: 'Não. O JetPhotos+ é um projeto independente, criado pela comunidade, e não possui vínculo, patrocínio ou endosso do JetPhotos.com.',
         faq2Question: 'É seguro instalar?',
         faq2Answer: 'Sim. O código do projeto é aberto e está disponível publicamente no GitHub, permitindo que qualquer pessoa o inspecione e audite antes de instalar.',
+        faq3Question: 'Funciona em celulares?',
+        faq3Answer: 'Sim. O JetPhotos+ funciona em celulares usando navegadores compatíveis com extensões via arquivo .zip (como Quetta, Lemur, Kiwi Browser ou Orion), com interface adaptada para telas menores.',
         faq4Question: 'Como reporto um bug ou sugiro uma funcionalidade?',
         faq4Answer: 'Você pode enviar sugestões ou relatar problemas na aba <a href="https://github.com/samuelffer/jetphotosplus/issues" target="_blank" rel="noreferrer">Issues do repositório no GitHub</a>.',
         faq5Question: 'A extensão coleta meus dados?',
@@ -267,13 +314,21 @@
         faq6Question: 'Quem está por trás do JetPhotos+?',
         faq6Answer: 'O JetPhotos+ é desenvolvido e mantido por Samuel Ferreira, com ideias e testes no dia a dia da comunidade Amigos do JetPhotos.',
         installModalTitle: 'Como instalar',
-        installModalSubtitle: 'Instalação rápida no Chrome, Edge, Brave e Opera',
+        installModalSubtitle: 'Instalação rápida no PC e no celular',
+        installTabPc: 'PC',
+        installTabMobile: 'Celular',
         installStep1Title: 'Baixe e extraia o arquivo ZIP',
         installStep1Desc: 'Clique em Baixar para obter o ZIP da versão mais recente e extraia-o em uma pasta fixa no seu computador.',
         installStep2Title: 'Ative o Modo do desenvolvedor',
         installStep2Desc: 'Abra <code>chrome://extensions</code> no navegador e ative a chave <strong>Modo do desenvolvedor</strong> no canto superior direito.',
         installStep3Title: 'Carregue a pasta extraída',
         installStep3Desc: 'Clique em <strong>Carregar sem compactação</strong> (Load unpacked) e selecione a pasta extraída do JetPhotos+. Pronto!',
+        installMobileStep1Title: 'Use um navegador compatível',
+        installMobileStep1Desc: 'Instale no celular um navegador que aceite extensões por arquivo .zip (como Quetta, Lemur, Kiwi Browser ou Orion).',
+        installMobileStep2Title: 'Baixe o arquivo ZIP da versão',
+        installMobileStep2Desc: 'Toque em Baixar nesta página para salvar o arquivo .zip mais recente do JetPhotos+ no celular (não precisa extrair se o navegador instalar direto pelo .zip).',
+        installMobileStep3Title: 'Instale pelo ZIP em Extensões',
+        installMobileStep3Desc: 'Abra o menu <strong>Extensões</strong> do navegador, ative o <strong>Modo do desenvolvedor</strong> se necessário, toque em <strong>Instalar de .zip / .crx</strong> e selecione o arquivo baixado.',
         close: 'Fechar',
         loadingRelease: 'Verificando última versão...',
         currentReleaseFallback: 'Versão atual',
@@ -335,7 +390,8 @@
       const languageToggle = document.getElementById('languageToggle');
       if (languageToggle) {
         languageToggle.dataset.lang = active;
-        languageToggle.textContent = active === 'pt' ? 'PT-BR' : 'EN';
+        const labelEl = languageToggle.querySelector('.language-toggle-label') || languageToggle;
+        labelEl.textContent = active === 'pt' ? 'PT-BR' : 'EN';
         const label = active === 'pt' ? 'Switch to English' : 'Mudar para Português (Brasil)';
         languageToggle.setAttribute('aria-label', label);
         languageToggle.setAttribute('title', label);
@@ -355,11 +411,29 @@
       window.dispatchEvent(new CustomEvent('jpp:languagechange', { detail: { lang: active } }));
     }
 
+    let langSwitchTimer = null;
+    function switchLanguageSmoothly(nextLanguage) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (reduced) {
+        applyLanguage(nextLanguage, true);
+        return;
+      }
+      if (langSwitchTimer) clearTimeout(langSwitchTimer);
+      document.body.classList.add('is-lang-switching');
+      const languageToggle = document.getElementById('languageToggle');
+      if (languageToggle) languageToggle.dataset.lang = nextLanguage;
+      langSwitchTimer = setTimeout(() => {
+        applyLanguage(nextLanguage, true);
+        requestAnimationFrame(() => document.body.classList.remove('is-lang-switching'));
+        langSwitchTimer = null;
+      }, 135);
+    }
+
     const languageToggle = document.getElementById('languageToggle');
     if (languageToggle) {
       languageToggle.addEventListener('click', () => {
         const nextLanguage = window.JPP_LANG === 'pt' ? 'en' : 'pt';
-        applyLanguage(nextLanguage, true);
+        switchLanguageSmoothly(nextLanguage);
       });
     }
 
@@ -374,18 +448,90 @@
 
     if (reducedMotion.matches || !('IntersectionObserver' in window)) {
       sections.forEach(section => section.classList.add('visible'));
-      return;
+    } else {
+      const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach(entry => {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add('visible');
+          currentObserver.unobserve(entry.target);
+        });
+      }, { threshold: 0.01, rootMargin: '0px 0px -2% 0px' });
+
+      sections.forEach(section => observer.observe(section));
     }
 
-    const observer = new IntersectionObserver((entries, currentObserver) => {
-      entries.forEach(entry => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add('visible');
-        currentObserver.unobserve(entry.target);
-      });
-    }, { threshold: 0.12, rootMargin: '0px 0px -6% 0px' });
+    // Smooth open/close accordion animation for FAQ items
+    document.querySelectorAll('.faq-item').forEach(item => {
+      const summary = item.querySelector('summary');
+      const answer = item.querySelector('.faq-answer');
+      if (!summary || !answer) return;
+      let animating = false;
 
-    sections.forEach(section => observer.observe(section));
+      summary.addEventListener('click', (e) => {
+        if (reducedMotion.matches) return;
+        e.preventDefault();
+        if (animating) return;
+        animating = true;
+
+        if (!item.open) {
+          item.open = true;
+          const targetHeight = answer.scrollHeight;
+          answer.style.height = '0px';
+          answer.style.opacity = '0';
+          answer.style.paddingBottom = '0px';
+          answer.style.transition = 'height .24s cubic-bezier(.16, 1, .3, 1), opacity .2s ease, padding-bottom .24s cubic-bezier(.16, 1, .3, 1)';
+          requestAnimationFrame(() => {
+            answer.style.height = targetHeight + 'px';
+            answer.style.opacity = '1';
+            answer.style.paddingBottom = '';
+          });
+          setTimeout(() => {
+            answer.style.height = '';
+            answer.style.opacity = '';
+            answer.style.paddingBottom = '';
+            answer.style.transition = '';
+            animating = false;
+          }, 250);
+        } else {
+          item.classList.add('is-closing');
+          const startHeight = answer.scrollHeight;
+          answer.style.height = startHeight + 'px';
+          answer.style.opacity = '1';
+          answer.style.transition = 'height .22s cubic-bezier(.16, 1, .3, 1), opacity .16s ease, padding-bottom .22s cubic-bezier(.16, 1, .3, 1)';
+          requestAnimationFrame(() => {
+            answer.style.height = '0px';
+            answer.style.opacity = '0';
+            answer.style.paddingBottom = '0px';
+          });
+          setTimeout(() => {
+            item.open = false;
+            item.classList.remove('is-closing');
+            answer.style.height = '';
+            answer.style.opacity = '';
+            answer.style.paddingBottom = '';
+            answer.style.transition = '';
+            animating = false;
+          }, 230);
+        }
+      });
+    });
+
+    // PC / Mobile tabs inside #installDialog
+    const installTabs = document.querySelectorAll('[data-install-tab]');
+    const panelPc = document.getElementById('installPanelPc');
+    const panelMobile = document.getElementById('installPanelMobile');
+    installTabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.installTab;
+        installTabs.forEach(t => {
+          const active = t.dataset.installTab === target;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        if (panelPc) panelPc.hidden = target !== 'pc';
+        if (panelMobile) panelMobile.hidden = target !== 'mobile';
+      });
+    });
   })();
   </script>
 
