@@ -1,29 +1,30 @@
 #!/usr/bin/env node
 /*
- * JetPhotos+ · Gerador do pacote de teste
- * ---------------------------------------
- * Gera um .zip com o conteúdo de extension/ pronto pra ser carregado no
- * navegador via "Carregar sem compactação" (é só descompactar e apontar
- * pra pasta).
+ * JetPhotos+ · Extension ZIP Packager
+ * -----------------------------------
+ * Packages extension/ into zips/ ready for "Load unpacked" in Chromium-based
+ * browsers or Firefox temporary add-on loading.
  *
- * Uso:
- *   node scripts/build-zip.mjs
+ * Usage:
+ *   node scripts/build-zip.mjs [--min-r N]
+ *   node scripts/build-zip.mjs --revision N   (forces a -rN suffix, e.g. r1)
  *
- * O nome do arquivo sai da versão que está em extension/manifest.json,
- * então a cada bump de versão o zip acompanha sozinho:
- *   zips/jetphotosplus-v2.0.0.zip
+ * Options:
+ *   --min-r N     Minimum revision suffix when zips/ starts empty.
+ *   --revision N  Explicit revision suffix (-rN).
  *
- * Requisitos: só o Node (sem dependências, sem npm install, sem `zip` do
- * sistema — por isso funciona igual no Linux, macOS e Windows).
+ * Output naming:
+ *   Reads "version" from extension/manifest.json and writes:
+ *     zips/jetphotosplus-vX.Y.Z.zip
+ *   Never overwrites an existing archive; increments -r2, -r3, ... as needed.
  *
- * Detalhes que importam:
- *   · manifest.json fica na RAIZ do zip — se ficar dentro de uma pasta,
- *     o navegador rejeita a extensão.
- *   · Arquivos ocultos (.DS_Store, .git, etc.) são ignorados.
- *   · A saída vai pra zips/, que está no .gitignore (nunca é commitada).
+ * Notes:
+ *   - Uses only built-in Node.js modules (zero external dependencies).
+ *   - manifest.json is placed at the root of the archive.
+ *   - Dotfiles and repository docs (CHANGELOG.md) are excluded.
  */
 
-import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +61,10 @@ function dosDateTime(date) {
   return { time, day };
 }
 
+// Arquivos de extension/ que NÃO entram no pacote de teste (relativos à
+// raiz de extension/). São documentos do repositório, não da instalação.
+const ZIP_EXCLUDE = new Set(['CHANGELOG.md']);
+
 // ---------------------------------------------------------------------------
 // Lista os arquivos, ignorando ocultos (dotfiles) e a própria pasta de saída
 // ---------------------------------------------------------------------------
@@ -71,6 +76,7 @@ function listFiles(dir) {
     if (statSync(full).isDirectory()) {
       out.push(...listFiles(full));
     } else {
+      if (ZIP_EXCLUDE.has(relative(SOURCE_DIR, full).split(sep).join('/'))) continue;
       out.push(full);
     }
   }
@@ -164,8 +170,29 @@ function main() {
     process.exit(1);
   }
 
+  // Preserve monotonic -rN numbering across clean checkouts when --min-r is passed.
+  const minRFlag = process.argv.indexOf('--min-r');
+  const minRevision = minRFlag === -1 ? 2 : Math.max(2, parseInt(process.argv[minRFlag + 1], 10) || 2);
+  const revisionFlag = process.argv.indexOf('--revision');
+  const requestedRevision = revisionFlag === -1 ? null : Math.max(1, parseInt(process.argv[revisionFlag + 1], 10) || 1);
+
   mkdirSync(OUTPUT_DIR, { recursive: true });
-  const outputPath = join(OUTPUT_DIR, `jetphotosplus-v${version}.zip`);
+
+  // Never overwrite an existing archive; append -r2, -r3, ... or use --revision.
+  let outputPath;
+  if (requestedRevision !== null) {
+    let revision = requestedRevision;
+    while (existsSync(join(OUTPUT_DIR, `jetphotosplus-v${version}-r${revision}.zip`))) revision++;
+    outputPath = join(OUTPUT_DIR, `jetphotosplus-v${version}-r${revision}.zip`);
+  } else {
+    outputPath = join(OUTPUT_DIR, `jetphotosplus-v${version}.zip`);
+    if (existsSync(outputPath) || minRevision > 2) {
+      let revision = minRevision;
+      while (existsSync(join(OUTPUT_DIR, `jetphotosplus-v${version}-r${revision}.zip`))) revision++;
+      outputPath = join(OUTPUT_DIR, `jetphotosplus-v${version}-r${revision}.zip`);
+    }
+  }
+
   writeFileSync(outputPath, buildZip(files, SOURCE_DIR));
 
   console.log(`✔ ${relative(ROOT, outputPath)}`);

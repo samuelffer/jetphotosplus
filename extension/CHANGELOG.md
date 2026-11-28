@@ -2,7 +2,48 @@
 
 Formato: [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/) + [SemVer](https://semver.org/lang/pt-BR/).
 
-> **Versão atual: 2.0.1.**
+> **Versão atual: 2.1.0** (+ melhorias em `[Unreleased]`).
+
+---
+
+## [Unreleased]
+
+### Adicionado
+- **Multi-Page Photo Loader:** carregamento automático de 104 (2 páginas), 156 (3 páginas), 208 (4 páginas) ou 260 (5 páginas) fotos na mesma listagem, com toggle nas Configurações para dispositivos mais fracos.
+- **Cache de sessão e proteção contra Rate Limit:** páginas extras são cacheadas em `sessionStorage` (`jpplus_page_cache_v1:*`, TTL 10 min, até 12 páginas) e carregadas sequencialmente (`350ms`), pausando automaticamente com toast se o servidor retornar `Rate limit exceeded`.
+- **Paginação inteligente (`.paging`):** o botão ativo exibe o intervalo carregado (ex.: `25–29`) e os botões das páginas extras já abertas são substituídos pelas próximas páginas ainda não carregadas (`30, 31, 32, 33`) antes de `>>`.
+- **Modal de Configurações centralizado:** painel redesenhado no estilo Apple OS com a paleta do JetPhotos, montado no centro da tela com backdrop translúcido e fechamento por clique fora ou `Esc`.
+- **Nome de exibição no header:** substitui o e-mail no topo da página pelo nome do perfil do JetPhotos (com cache local por conta para troca em 0ms), mantendo o e-mail visível apenas ao passar o mouse / abrir o dropdown da conta.
+- **Quick Photo Preview (Lightbox rápido):** botão discreto de expansão nas miniaturas das listagens (e `Shift + Clique`) para visualizar a foto em resolução `/full/` centralizada com botão de curtir sincronizado, navegação `←`/`→` e link para abrir a página da foto.
+- **Animações sutis nos menus do header:** transições minimalistas nos dropdowns nativos (`Photos`, `About`, `Social` e menu da conta).
+
+### Melhorado
+- **Modo escuro 100% completo:** espelho síncrono no `localStorage` para zero flash ao trocar de página, transição suave ao alternar o toggle, fundo transparente nos cards `.result` e cobertura completa de gráficos Highcharts, botões, formulários e modais.
+- **Performance do "Like All":** removidos reflows forçados no loop em massa (`likeAllMissing`) e adicionado debounce de `250ms` + flush em `saveLikeCache()` para curtir 104–260 fotos sem travamentos.
+- **Idioma unificado:** extensão padronizada 100% em Inglês (`en`).
+
+### Corrigido
+- Bolha de Like ocultada na página de foto única (`/photo/<id>`), mantendo o botão nativo sincronizado.
+- Alinhamento e quebra de linhas do Estimador de Fila em `queue.php` e círculo perfeito da bolha no desktop.
+
+---
+
+## [2.1.0]
+
+### Avisos de atualização
+- A extensão verifica a última release pública do GitHub em segundo plano, com intervalo de seis horas e ETag para reduzir tráfego.
+- Quando encontra uma versão SemVer acima da instalada, mostra um aviso animado com botão de download e mantém um pequeno ponto âmbar sobre a logo do JetPhotos+ no desktop e no mobile, adaptado ao modo escuro.
+- O aviso usa o ícone PNG de atualização indicado pelo usuário; no tema escuro, o filtro inverte o ícone preto para branco.
+- Com ZIP anexado, o botão inicia o download diretamente do GitHub; sem ZIP, abre a página da release. A instalação da extensão continua manual.
+- Adicionada permissão de host para consultar a API pública de releases do GitHub.
+- A prévia nas Configurações mostra o aviso completo e o botão de download como se houvesse um ZIP novo; o clique é simulado e não baixa arquivos.
+
+### Bolha de curtidas
+- A bolha usa a imagem oficial `thumbs-up-black.svg` do JetPhotos, sem desenhos manuais de joinha.
+- Com fotos faltando e sem uma leva ativa, o joinha neutro e o contador aparecem sem anel.
+- Ao iniciar a leva, a bolha mostra apenas um anel animado e indeterminado, sem texto nem preenchimento progressivo; ao terminar, aparece o joinha verde sem anel.
+- Uma transição discreta por opacidade suaviza a troca entre o joinha neutro, o anel e o joinha verde.
+- A cadência entre cliques foi levemente aumentada, mantendo uma pequena variação entre eles.
 
 ---
 
@@ -44,6 +85,11 @@ Versão de refinamento da experiência de curtir + cobertura do modo escuro: a b
 
 ### Toast com a cara do site
 - Toast virou cartão claro como os cards de resultado (texto escuro, filete azul, fonte explícita) e fica de fora da recolorida do modo escuro.
+
+### Fila: sem gráfico, sem popup do ícone
+- Removido o gráfico de fotos analisadas por dia em `queue.php` (o estimador em tabela permanece).
+- O ícone da extensão na barra do navegador não abre mais o popup \"Ritmo da fila\".
+- Exportar e importar o histórico da fila passaram para **Configurações** da extensão no site.
 
 ### Documentação
 - `manifest.json`, `CHANGELOG.md` e `leia-me.txt` sincronizados na versão 2.0.1.
@@ -278,3 +324,20 @@ gráfico e portabilidade (exportar/importar).
 - Modo escuro do site reescrito usando recoloração direcionada elemento a elemento via `getComputedStyle`.
 - Removido o método anterior de `smart invert` baseado em `invert()` + `hue-rotate()` aplicado à página inteira.
 - O novo método evita problemas com fotos carregadas posteriormente, cores saturadas e propagação de filtros entre containers.
+
+---
+
+## Anteriores — a confirmar
+
+Funcionalidades identificadas no histórico do código, sem versão/data exata confirmada:
+
+- Painel flutuante com **Curtir faltantes desta página** e contagem automática.
+- Atualização da contagem via `MutationObserver` + debounce.
+- Botão **Atualizar contagem**.
+- Menu de configurações com opções de inicialização e modo escuro do painel.
+- Suporte a múltiplas páginas do JetPhotos além do perfil de fotógrafo.
+- Painel compacto em páginas sem suporte a curtidas.
+- Primeira implementação do modo escuro experimental do site.
+- **Sincronia de likes:** `content-hook.js` rodando no mundo da página para espionar `fetch`/`XHR` em `PostHandler.php?addFavorite=`/`removeFavorite=`, lendo o corpo da resposta (`"true"`/`"false"`) para confirmar o like no servidor e corrigir o bug visual do JetPhotos.
+- **Cache local de curtidas** (`jpPlusLikedPhotoIds_v1` no `localStorage`), usado como fonte de verdade extra para manter o estado "curtido" depois de um F5.
+- **Botão de Like injetado no layout mobile**, com requisição direta ao `PostHandler.php` e estado sincronizado a cada scan.

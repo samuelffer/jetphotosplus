@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "JetPhotos+",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "__MSG_extensionDescription__",
   "icons": {
     "16": "icons/icon16.png",
@@ -20,7 +20,8 @@
     "alarms"
   ],
   "host_permissions": [
-    "https://www.jetphotos.com/*"
+    "https://www.jetphotos.com/*",
+    "https://api.github.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -32,8 +33,7 @@
       "48": "icons/icon48.png",
       "128": "icons/icon128.png"
     },
-    "default_title": "__MSG_extensionName__",
-    "default_popup": "popup.html"
+    "default_title": "__MSG_extensionName__"
   },
   "content_scripts": [
     {
@@ -50,6 +50,21 @@
     {
       "resources": [
         "icons/logo.png",
+        "icons/arrow-right-blue.png",
+        "icons/arrow-right-light.png",
+        "icons/chevron-down.png",
+        "icons/chevron-select-dark.png",
+        "icons/chevron-select-light.png",
+        "icons/chevron-up-dark.png",
+        "icons/chevron-up-light.png",
+        "icons/chevron-left-dark.png",
+        "icons/chevron-left-light.png",
+        "icons/chevron-right-dark.png",
+        "icons/chevron-right-light.png",
+        "icons/close-dark.png",
+        "icons/close-light.png",
+        "icons/expand-white.png",
+        "icons/heart-red.png",
         "content-hook.js"
       ],
       "matches": [
