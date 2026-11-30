@@ -14,12 +14,10 @@
 (function () {
   'use strict';
 
-  // Orion e Firefox podem expor a API WebExtensions no namespace `browser`,
-  // enquanto Chrome e derivados tradicionalmente usam `chrome`. Mantemos a
-  // API nativa quando disponível e só recorremos ao armazenamento da origem
-  // como fallback, sem alterar o caminho normal dos navegadores convencionais.
+  // Cross-browser WebExtensions bridge supporting Chromium (callbacks),
+  // Firefox (Promises), and Orion (where browser === chrome and some WebKit
+  // methods return Promises or reject callback arguments).
   const JP_WEBEXT = globalThis.browser || globalThis.chrome || null;
-  const JP_USE_BROWSER_PROMISES = Boolean(globalThis.browser && globalThis.browser !== globalThis.chrome);
   const JP_LOCAL_FALLBACK_PREFIX = 'jpplus-webext-fallback:';
 
   function readLocalFallback(keys) {
@@ -45,76 +43,61 @@
     }
   }
 
-  function getExtensionStorage(keys) {
-    const storage = JP_WEBEXT?.storage?.local;
-    if (!storage?.get) return Promise.resolve(readLocalFallback(keys));
-    if (JP_USE_BROWSER_PROMISES) {
-      try {
-        return Promise.resolve(storage.get(keys)).catch(() => readLocalFallback(keys));
-      } catch (_) {
-        return Promise.resolve(readLocalFallback(keys));
-      }
-    }
+  function callWebExtWithFallback(target, methodName, args, fallbackFn) {
+    const fn = target?.[methodName];
+    if (typeof fn !== 'function') return Promise.resolve(fallbackFn());
+
     return new Promise(resolve => {
+      let settled = false;
+      const finish = (val) => {
+        if (settled) return;
+        settled = true;
+        resolve(val);
+      };
+      const timer = setTimeout(() => finish(fallbackFn()), 1200);
+      const done = (val) => {
+        clearTimeout(timer);
+        finish(val);
+      };
+
       try {
-        storage.get(keys, result => {
+        const maybePromise = fn.call(target, ...args, (result) => {
           try {
-            if (JP_WEBEXT.runtime?.lastError) { resolve(readLocalFallback(keys)); return; }
-          } catch (_) { resolve(readLocalFallback(keys)); return; }
-          resolve(result || readLocalFallback(keys));
+            if (JP_WEBEXT?.runtime?.lastError) { done(fallbackFn()); return; }
+          } catch (_) { done(fallbackFn()); return; }
+          done(result);
         });
+        if (maybePromise && typeof maybePromise.then === 'function') {
+          maybePromise.then(done, () => done(fallbackFn()));
+        }
       } catch (_) {
-        resolve(readLocalFallback(keys));
+        try {
+          const p = fn.call(target, ...args);
+          if (p && typeof p.then === 'function') p.then(done, () => done(fallbackFn()));
+          else done(fallbackFn());
+        } catch (_) {
+          done(fallbackFn());
+        }
       }
     });
+  }
+
+  function getExtensionStorage(keys) {
+    const storage = JP_WEBEXT?.storage?.local;
+    return callWebExtWithFallback(storage, 'get', [keys], () => readLocalFallback(keys))
+      .then(result => result || readLocalFallback(keys));
   }
 
   function setExtensionStorage(items) {
     const storage = JP_WEBEXT?.storage?.local;
-    if (!storage?.set) {
-      writeLocalFallback(items);
-      return Promise.resolve();
-    }
-    if (JP_USE_BROWSER_PROMISES) {
-      try {
-        return Promise.resolve(storage.set(items)).catch(() => { writeLocalFallback(items); });
-      } catch (_) {
-        writeLocalFallback(items);
-        return Promise.resolve();
-      }
-    }
-    return new Promise(resolve => {
-      try {
-        storage.set(items, () => {
-          let failed = false;
-          try { failed = Boolean(JP_WEBEXT.runtime?.lastError); } catch (_) { failed = true; }
-          if (failed) writeLocalFallback(items);
-          resolve();
-        });
-      } catch (_) {
-        writeLocalFallback(items);
-        resolve();
-      }
-    });
+    return callWebExtWithFallback(storage, 'set', [items], () => { writeLocalFallback(items); return null; })
+      .then(() => undefined);
   }
 
   function sendExtensionMessage(message) {
     const runtime = JP_WEBEXT?.runtime;
-    if (!runtime?.sendMessage) return Promise.resolve(null);
-    if (JP_USE_BROWSER_PROMISES) {
-      try { return Promise.resolve(runtime.sendMessage(message)).catch(() => null); }
-      catch (_) { return Promise.resolve(null); }
-    }
-    return new Promise(resolve => {
-      try {
-        runtime.sendMessage(message, response => {
-          try {
-            if (runtime.lastError) { resolve(null); return; }
-          } catch (_) { resolve(null); return; }
-          resolve(response || null);
-        });
-      } catch (_) { resolve(null); }
-    });
+    return callWebExtWithFallback(runtime, 'sendMessage', [message], () => null)
+      .then(response => response || null);
   }
 
   function getExtensionURL(path) {
@@ -837,22 +820,31 @@
   const MOBILE_LIKE_BTN_LIKED_CLASS = 'jp-mobile-like-btn--liked';
   const MOBILE_LIKE_ICON_URL = 'https://www.jetphotos.com/assets/img/thumbs-up-black.svg';
 
-  // Confirma sucesso pelo TEXTO da resposta ("true"/"false" ou JSON), não só
-  // pelo status HTTP — mesmo critério do content-hook.js (ver comentário lá
-  // sobre por que o 200 sozinho não basta). Só é usado no fallback abaixo.
+  // Confirm success strictly from the response payload ({"status":"success"} or "true"),
+  // rejecting {"status":"failed"} or HTML error/rate-limit pages even on HTTP 200.
   function parseLikeSuccessText(bodyText, httpOk) {
-    if (typeof bodyText === 'string' && bodyText.trim()) {
-      const trimmed = bodyText.trim().toLowerCase();
-      if (trimmed === 'true') return true;
-      if (trimmed === 'false') return false;
-      try {
-        const json = JSON.parse(trimmed);
-        if (typeof json === 'boolean') return json;
-        if (json && typeof json.success === 'boolean') return json.success;
-        if (json && typeof json.ok === 'boolean') return json.ok;
-      } catch (_) { /* não é JSON, cai no fallback do status abaixo */ }
+    if (!httpOk || typeof bodyText !== 'string') return false;
+    const trimmed = bodyText.trim();
+    if (!trimmed || trimmed.startsWith('<')) return false;
+
+    const lower = trimmed.toLowerCase();
+    if (lower === 'true') return true;
+    if (lower === 'false') return false;
+
+    try {
+      const json = JSON.parse(trimmed);
+      if (typeof json === 'boolean') return json;
+      if (json && typeof json.status === 'string') {
+        const st = json.status.trim().toLowerCase();
+        if (st === 'success' || st === 'ok') return true;
+        if (st === 'failed' || st === 'error' || st === 'fail') return false;
+      }
+      if (json && typeof json.success === 'boolean') return json.success;
+      if (json && typeof json.ok === 'boolean') return json.ok;
+    } catch (_) {
+      return false;
     }
-    return httpOk;
+    return false;
   }
 
   // Fallback: só roda se o card não tiver NENHUM link nativo de Like (nem
@@ -6187,7 +6179,18 @@
   }
 
   function isMobileDevice() {
-    return 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.innerWidth <= 1024;
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
+      if (navigator.userAgentData.mobile) return true;
+    }
+    const ua = navigator.userAgent || '';
+    if (/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet/i.test(ua)) {
+      return true;
+    }
+    // iPadOS requesting desktop site reports MacIntel with multi-touch and coarse primary pointer.
+    if (/Macintosh|MacIntel/i.test(ua) && navigator.maxTouchPoints > 1) {
+      return Boolean(window.matchMedia?.('(pointer: coarse) and (hover: none)')?.matches);
+    }
+    return false;
   }
 
   // IDs dos selects que o enhancer vai melhorar. Incluídos tanto os que

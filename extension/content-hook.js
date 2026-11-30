@@ -26,20 +26,28 @@
   }
 
   function parseSuccess(bodyText, httpOk) {
-    if (typeof bodyText === 'string' && bodyText.trim()) {
-      const trimmed = bodyText.trim().toLowerCase();
-      if (trimmed === 'true') return true;
-      if (trimmed === 'false') return false;
-      try {
-        const json = JSON.parse(trimmed);
-        if (typeof json === 'boolean') return json;
-        if (json && typeof json.success === 'boolean') return json.success;
-        if (json && typeof json.ok === 'boolean') return json.ok;
-      } catch (_) {
-        // Non-JSON response; fall back to HTTP status.
+    if (!httpOk || typeof bodyText !== 'string') return false;
+    const trimmed = bodyText.trim();
+    if (!trimmed || trimmed.startsWith('<')) return false;
+
+    const lower = trimmed.toLowerCase();
+    if (lower === 'true') return true;
+    if (lower === 'false') return false;
+
+    try {
+      const json = JSON.parse(trimmed);
+      if (typeof json === 'boolean') return json;
+      if (json && typeof json.status === 'string') {
+        const st = json.status.trim().toLowerCase();
+        if (st === 'success' || st === 'ok') return true;
+        if (st === 'failed' || st === 'error' || st === 'fail') return false;
       }
+      if (json && typeof json.success === 'boolean') return json.success;
+      if (json && typeof json.ok === 'boolean') return json.ok;
+    } catch (_) {
+      return false;
     }
-    return httpOk;
+    return false;
   }
 
   function notify(url, ok, method) {

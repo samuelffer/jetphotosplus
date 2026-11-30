@@ -5,43 +5,57 @@
 // 2. GitHub Releases API (conditional ETag polling) for automatic update alerts.
 
 const JP_WEBEXT = globalThis.browser || globalThis.chrome || null;
-const JP_USE_BROWSER_PROMISES = Boolean(globalThis.browser && globalThis.browser !== globalThis.chrome);
+
+function callWebExtAsync(target, methodName, args, fallbackValue) {
+  const fn = target?.[methodName];
+  if (typeof fn !== 'function') return Promise.resolve(fallbackValue);
+
+  return new Promise(resolve => {
+    let settled = false;
+    const finish = (val) => {
+      if (settled) return;
+      settled = true;
+      resolve(val);
+    };
+    const timer = setTimeout(() => finish(fallbackValue), 1500);
+    const done = (val) => {
+      clearTimeout(timer);
+      finish(val);
+    };
+
+    try {
+      const maybePromise = fn.call(target, ...args, (result) => {
+        try {
+          if (JP_WEBEXT?.runtime?.lastError) { done(fallbackValue); return; }
+        } catch (_) { done(fallbackValue); return; }
+        done(result);
+      });
+      if (maybePromise && typeof maybePromise.then === 'function') {
+        maybePromise.then(done, () => done(fallbackValue));
+      }
+    } catch (_) {
+      try {
+        const p = fn.call(target, ...args);
+        if (p && typeof p.then === 'function') p.then(done, () => done(fallbackValue));
+        else done(fallbackValue);
+      } catch (_) {
+        done(fallbackValue);
+      }
+    }
+  });
+}
 
 function getStoredValue(keys) {
   const storage = JP_WEBEXT?.storage?.local;
   const list = Array.isArray(keys) ? keys : [keys];
   if (!storage?.get) return Promise.resolve({});
-  if (JP_USE_BROWSER_PROMISES) {
-    try { return Promise.resolve(storage.get(list)).then(result => result || {}, () => ({})); }
-    catch (_) { return Promise.resolve({}); }
-  }
-  return new Promise(resolve => {
-    try {
-      storage.get(list, result => {
-        try {
-          if (JP_WEBEXT.runtime?.lastError) { resolve({}); return; }
-        } catch (_) { resolve({}); return; }
-        resolve(result || {});
-      });
-    } catch (_) { resolve({}); }
-  });
+  return callWebExtAsync(storage, 'get', [list], {}).then(res => res || {});
 }
 
 function setStoredValue(items) {
   const storage = JP_WEBEXT?.storage?.local;
   if (!storage?.set) return Promise.resolve(false);
-  if (JP_USE_BROWSER_PROMISES) {
-    try { return Promise.resolve(storage.set(items)).then(() => true, () => false); }
-    catch (_) { return Promise.resolve(false); }
-  }
-  return new Promise(resolve => {
-    try {
-      storage.set(items, () => {
-        try { resolve(!JP_WEBEXT.runtime?.lastError); }
-        catch (_) { resolve(false); }
-      });
-    } catch (_) { resolve(false); }
-  });
+  return callWebExtAsync(storage, 'set', [items], undefined).then(res => res !== false);
 }
 
 const JP_QUEUE_URL = 'https://www.jetphotos.com/members/queue.php';
