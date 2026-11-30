@@ -125,16 +125,18 @@
 
   // Chaves usadas no chrome.storage.local para lembrar as preferências
   // do usuário entre sessões/páginas.
-  const STORAGE_KEY_SITE_DARK_MODE = 'jpSiteDarkMode'; // boolean, padrão false
+  const STORAGE_KEY_SITE_DARK_MODE = 'jpSiteDarkMode'; // boolean, padrão true
   const STORAGE_KEY_QUEUE_ESTIMATOR_ENABLED = 'jpQueueEstimatorEnabled'; // boolean, padrão true
   const STORAGE_KEY_MULTI_PAGE_ENABLED = 'jpMultiPageLoaderEnabled'; // boolean, padrão true
-  const STORAGE_KEY_PHOTOS_PER_PAGE = 'jpPhotosPerPage'; // number: 104 | 156 | 208 | 260
+  const STORAGE_KEY_PHOTOS_PER_PAGE = 'jpPhotosPerPage'; // number: 104 | 156
   const STORAGE_KEY_QUICK_PREVIEW_ENABLED = 'jpQuickPreviewEnabled'; // boolean, padrão true
   const STORAGE_KEY_HIDE_EMAIL_HEADER = 'jpHideEmailHeader'; // boolean, padrão true
+  const STORAGE_KEY_LANGUAGE = 'jpLanguage'; // 'en' | 'pt', padrão 'en'
   const SYNC_DARK_MODE_KEY = 'jpplus_sync_dark_mode'; // espelho síncrono em localStorage para 0ms anti-flash
   const SYNC_MULTI_PAGE_KEY = 'jpplus_sync_multi_page';
   const SYNC_PHOTOS_PER_PAGE_KEY = 'jpplus_sync_photos_per_page';
   const SYNC_HIDE_EMAIL_KEY = 'jpplus_sync_hide_email';
+  const SYNC_LANGUAGE_KEY = 'jpplus_sync_lang';
   const PROFILE_NAME_CACHE_KEY = 'jpplus_profile_name_map_v1';
 
   // ---------------------------------------------------------------------
@@ -189,18 +191,18 @@
 
   (function preloadDarkModeCheck() {
     const syncVal = readSyncDarkMode();
-    if (syncVal === true) {
+    if (syncVal !== false) {
       document.documentElement.classList.add('jp-site-dark-active');
       injectPreloadDarkStyle();
     }
     try {
       getExtensionStorage([STORAGE_KEY_SITE_DARK_MODE]).then(result => {
-        const isOn = result[STORAGE_KEY_SITE_DARK_MODE] === true;
+        const isOn = result[STORAGE_KEY_SITE_DARK_MODE] !== false;
         writeSyncDarkMode(isOn);
         if (isOn) {
           document.documentElement.classList.add('jp-site-dark-active');
           injectPreloadDarkStyle();
-        } else if (syncVal === true) {
+        } else {
           document.documentElement.classList.remove('jp-site-dark-active');
           removePreloadHide();
         }
@@ -211,113 +213,261 @@
   })();
 
   const DONATE_URL = 'https://samuelffer.github.io/jetphotosplus/doar.html';
-  const TEXTS = {
-    settings: 'Settings',
-    close: 'Close',
-    viewReleases: "See what's new",
-    reportIssue: 'Report an issue',
-    aboutJetPhotosPlus: 'About JetPhotos+',
-    donate: 'Donate',
-    analyzing: 'Analyzing page...',
-    likeMissing: 'Like missing photos',
-    missing: 'missing',
-    allLiked: 'All liked!',
-    allLikedToast: 'All photos on this page are already liked',
-    experimental: 'Experimental',
-    multiPageSection: 'Photo Listings',
-    multiPageLoader: 'Extended photos per page',
-    multiPageLoaderHelp: 'Automatically loads additional pages into the current grid so you can view and like more photos at once. Disable on slower devices.',
-    photosPerPage: 'Photos per page',
-    photosPerPageHelp: 'Based on 52 photos per JetPhotos page.',
-    photosPerPageOption: (count, pages) => `${count} photos (${pages} pages)`,
-    quickPreview: 'Quick photo preview',
-    quickPreviewHelp: 'Adds a discreet expand button on listing thumbnails to preview full-size photos and like them without leaving the page.',
-    quickPreviewBtn: 'Quick preview',
-    openPhotoPage: 'Open photo',
-    likePhoto: 'Like',
-    likedPhoto: 'Liked',
-    backToTop: 'Back to top',
-    rateLimitPaused: 'JetPhotos rate limit reached — paused loading extra pages.',
-    appearanceSection: 'Appearance & Tools',
-    diagnosticsSection: 'Diagnostics',
-    loadingMorePages: (loaded, target, pageNum) => `Loading page ${pageNum} (${loaded} / ${target} photos)...`,
-    loadedPagesSummary: (totalPhotos, startPage, endPage) => startPage === endPage
-      ? `Showing ${totalPhotos} photos (Page ${startPage})`
-      : `Showing ${totalPhotos} photos (Pages ${startPage}\u2013${endPage})`,
-    loadNextPageBtn: (nextPageNum) => `Load 52 more photos (Page ${nextPageNum})`,
-    pageDividerLabel: (pageNum, count) => `Page ${pageNum} · ${count} photos`,
-    releaseUpdateAvailable: (version) => `Update available`,
-    releaseUpdateBodyDirect: 'A newer version of JetPhotos+ is ready to download from GitHub.',
-    releaseUpdateBodyPage: 'A newer version of JetPhotos+ is published on GitHub Releases.',
-    downloadUpdate: 'Download update',
-    viewReleasePage: 'Release notes',
-    updateRemindLater: 'Later',
-    updateSkipVersion: 'Skip',
-    updateWhatsNew: "What's new",
-    updateHowToInstall: 'How to install',
-    updateHowToSteps: [
-      'Download and extract the ZIP file to your extension folder.',
-      'Open chrome://extensions (Developer mode enabled).',
-      'Click Reload on JetPhotos+ or Load unpacked.'
-    ],
-    updatesSection: 'Updates',
-    updateCheckNow: 'Check now',
-    updateChecking: 'Checking...',
-    updateUpToDate: 'Up to date',
-    updateCheckFailed: 'Could not reach GitHub right now.',
-    updateViewDetails: 'View update',
-    updateLastChecked: (when) => `Last checked ${when}`,
-    updateNeverChecked: 'Checks GitHub automatically in the background.',
-    updateTestDirectFeedback: 'Preview mode: on a real release, this downloads the ZIP directly from GitHub. No file was downloaded.',
-    updateTestPageFeedback: 'Preview mode: on a real release, this opens the GitHub release page.',
-    testUpdateNotice: 'Preview notice',
-    testUpdateNoticeHelp: 'Preview the update notification card with sample release notes without downloading anything.',
-    siteDarkMode: 'Site dark mode (beta)',
-    siteDarkModeHelp: 'Darkens JetPhotos and the extension interface. Photos and brand colors are not changed.',
-    hideEmailHeader: 'Show display name in header',
-    hideEmailHeaderHelp: 'Displays your JetPhotos profile name instead of your email in the top bar. Open or hover the account menu to see your email.',
-    queueEstimator: 'Queue days estimator (beta)',
-    queueEstimatorHelp: 'Estimates how long your photo may take to be reviewed on queue.php.',
-    queueEstimate: 'JetPhotos+ Queue Estimate',
-    likeWidgetLabel: 'JETPHOTOS+ · Likes',
-    screenedToday: 'Screened Today:',
-    dailyAverage: 'Daily Rate:',
-    estimatedQueueTime: 'Wait Time:',
-    lastCollection: 'Last Update:',
-    collectingHistory: 'Collecting...',
-    noHistoryNote: 'The average will be calculated after the first completed day.',
-    avgClosed: (n) => `Average of the last ${n} completed day${n === 1 ? '' : 's'}`,
-    collectNow: 'Collect now',
-    collecting: 'Collecting...',
-    noPhotosQueue: 'You have no photos in the queue right now.',
-    photosAhead: (n, eta) => `${n.toLocaleString('en-US')} photos ahead — ${eta}`,
-    noRate: 'no queue rate data yet',
-    queueReadError: 'Could not read the queue data on this page.',
-    buildingHistory: "Building automatic queue-rate history. Using today's highest Total Screened for now; after a few days, the average of completed days will be used.",
-    rateToday: 'highest Total Screened observed today',
-    rateClosed: (n) => `average of the last ${n} completed day${n === 1 ? '' : 's'}`,
-    ratePeriod: "today's Total Screened (history still calibrating)",
-    rateSnapshot: (n) => `${n} tracked queue day${n === 1 ? '' : 's'}`,
-    rateFallback: 'provisional estimate while calibrating',
-    currentRate: (n, basis) => `Current rate: <b>~${Math.round(n).toLocaleString('en-US')} photos/day</b>${basis ? ` (${basis})` : ''}`,
-    generalEta: (eta) => `General waiting estimate: <b>${eta}</b>`,
-    queueTotal: (n) => `Total site queue: ${n.toLocaleString('en-US')} photos.`,
-    timezoneAhead: (n) => ` Site time is ${Math.abs(n)} day(s) ahead of your computer.`,
-    timezoneBehind: (n) => ` Site time is ${Math.abs(n)} day(s) behind your computer.`,
-    aroundDate: 'around',
-    trackedDays: (n) => `${n} tracked day${n === 1 ? '' : 's'}`,
-    historyData: 'Queue History',
-    historyDataHelp: 'Backup of queue pace (photos reviewed per day). Import merges with existing data without deleting it.',
-    exportHistory: 'Export history',
-    importHistory: 'Import history',
-    historyExported: 'History exported.',
-    historyImported: (n) => `History imported: ${n} day${n === 1 ? '' : 's'}.`,
-    historyImportFail: 'Could not import that file.',
-    estimatedReview: 'Estimated Review:',
+  const TEXTS_BY_LANG = {
+    en: {
+      settings: 'Settings',
+      close: 'Close',
+      viewReleases: "See what's new",
+      reportIssue: 'Report an issue',
+      aboutJetPhotosPlus: 'About JetPhotos+',
+      donate: 'Donate',
+      analyzing: 'Analyzing page...',
+      likeMissing: 'Like missing photos',
+      missing: 'missing',
+      allLiked: 'All liked!',
+      allLikedToast: 'All photos on this page are already liked',
+      experimental: 'Experimental',
+      languageSection: 'Language',
+      languageLabel: 'Extension language',
+      languageHelp: 'Choose the display language for the JetPhotos+ interface.',
+      languageOptionEn: 'English',
+      languageOptionPt: 'Português (Brasil)',
+      multiPageSection: 'Photo Listings',
+      multiPageLoader: 'Extended photos per page',
+      multiPageLoaderHelp: 'Automatically loads additional pages into the current grid so you can view and like more photos at once. Disable on slower devices.',
+      photosPerPage: 'Photos per page',
+      photosPerPageHelp: 'Based on 52 photos per JetPhotos page.',
+      photosPerPageOption: (count, pages) => `${count} photos (${pages} pages)`,
+      showingPagesRange: (startPage, endPage) => `Showing pages ${startPage}\u2013${endPage}`,
+      quickPreview: 'Quick photo preview',
+      quickPreviewHelp: 'Adds a discreet expand button on listing thumbnails to preview full-size photos and like them without leaving the page.',
+      quickPreviewBtn: 'Quick preview',
+      quickPreviewPrev: 'Previous',
+      quickPreviewNext: 'Next',
+      quickPreviewBy: (name) => `By ${name}`,
+      openPhotoPage: 'Open photo',
+      likePhoto: 'Like',
+      likedPhoto: 'Liked',
+      backToTop: 'Back to top',
+      rateLimitPaused: 'JetPhotos rate limit reached — paused loading extra pages.',
+      appearanceSection: 'Appearance & Tools',
+      diagnosticsSection: 'Diagnostics',
+      loadingMorePages: (loaded, target, pageNum) => `Loading page ${pageNum} (${loaded} / ${target} photos)...`,
+      loadedPagesSummary: (totalPhotos, startPage, endPage) => startPage === endPage
+        ? `Showing ${totalPhotos} photos (Page ${startPage})`
+        : `Showing ${totalPhotos} photos (Pages ${startPage}\u2013${endPage})`,
+      loadNextPageBtn: (nextPageNum) => `Load 52 more photos (Page ${nextPageNum})`,
+      pageDividerLabel: (pageNum, count) => `Page ${pageNum} · ${count} photos`,
+      releaseUpdateAvailable: () => 'Update available',
+      releaseUpdateBodyDirect: 'A newer version of JetPhotos+ is ready to download from GitHub.',
+      releaseUpdateBodyPage: 'A newer version of JetPhotos+ is published on GitHub Releases.',
+      downloadUpdate: 'Download update',
+      viewReleasePage: 'Release notes',
+      updateRemindLater: 'Later',
+      updateSkipVersion: 'Skip',
+      updateWhatsNew: "What's new",
+      updateHowToInstall: 'How to install',
+      updateHowToSteps: [
+        'Download and extract the ZIP file to your extension folder.',
+        'Open chrome://extensions (Developer mode enabled).',
+        'Click Reload on JetPhotos+ or Load unpacked.'
+      ],
+      updatesSection: 'Updates',
+      updateCheckNow: 'Check now',
+      updateChecking: 'Checking...',
+      updateUpToDate: 'Up to date',
+      updateAvailableShort: (ver) => `${ver} available`,
+      updateCheckFailed: 'Could not reach GitHub right now.',
+      updateViewDetails: 'View update',
+      updateLastChecked: (when) => `Last checked ${when}`,
+      updateTimeJustNow: 'just now',
+      updateTimeMinsAgo: (m) => `${m}m ago`,
+      updateTimeHoursAgo: (h) => `${h}h ago`,
+      updateTimeDaysAgo: (d) => `${d}d ago`,
+      updateNeverChecked: 'Checks GitHub automatically in the background.',
+      siteDarkMode: 'Site dark mode (beta)',
+      siteDarkModeHelp: 'Darkens JetPhotos and the extension interface. Photos and brand colors are not changed.',
+      hideEmailHeader: 'Show display name in header',
+      hideEmailHeaderHelp: 'Displays your JetPhotos profile name instead of your email in the top bar. Open or hover the account menu to see your email.',
+      accountTooltip: (email) => `Account: ${email}`,
+      queueEstimator: 'Queue days estimator (beta)',
+      queueEstimatorHelp: 'Estimates how long your photo may take to be reviewed on queue.php.',
+      queueEstimate: 'JetPhotos+ Queue Estimate',
+      likeWidgetLabel: 'JETPHOTOS+ · Likes',
+      screenedToday: 'Screened Today:',
+      dailyAverage: 'Daily Rate:',
+      dailyRatePerDay: (n) => `~${Math.round(n).toLocaleString('en-US')}/day`,
+      estimatedQueueTime: 'Wait Time:',
+      lastCollection: 'Last Update:',
+      collectingHistory: 'Collecting...',
+      noHistoryNote: 'The average will be calculated after the first completed day.',
+      avgClosed: (n) => `Average of the last ${n} completed day${n === 1 ? '' : 's'}`,
+      collectNow: 'Collect now',
+      collecting: 'Collecting...',
+      noPhotosQueue: 'You have no photos in the queue right now.',
+      photosAhead: (n, eta) => `${n.toLocaleString('en-US')} photos ahead — ${eta}`,
+      noRate: 'no queue rate data yet',
+      queueReadError: 'Could not read the queue data on this page.',
+      buildingHistory: "Building automatic queue-rate history. Using today's highest Total Screened for now; after a few days, the average of completed days will be used.",
+      rateToday: 'highest Total Screened observed today',
+      rateClosed: (n) => `average of the last ${n} completed day${n === 1 ? '' : 's'}`,
+      ratePeriod: "today's Total Screened (history still calibrating)",
+      rateSnapshot: (n) => `${n} tracked queue day${n === 1 ? '' : 's'}`,
+      rateFallback: 'provisional estimate while calibrating',
+      currentRate: (n, basis) => `Current rate: <b>~${Math.round(n).toLocaleString('en-US')} photos/day</b>${basis ? ` (${basis})` : ''}`,
+      generalEta: (eta) => `General waiting estimate: <b>${eta}</b>`,
+      queueTotal: (n) => `Total site queue: ${n.toLocaleString('en-US')} photos.`,
+      timezoneAhead: (n) => ` Site time is ${Math.abs(n)} day(s) ahead of your computer.`,
+      timezoneBehind: (n) => ` Site time is ${Math.abs(n)} day(s) behind your computer.`,
+      aroundDate: 'around',
+      dayUnit: (n) => `day${n === 1 ? '' : 's'}`,
+      estimatedSuffix: (duration, dateStr) => `≈ ${duration} estimated (${dateStr})`,
+      trackedDays: (n) => `${n} tracked day${n === 1 ? '' : 's'}`,
+      historyData: 'Queue History',
+      historyDataHelp: 'Backup of queue pace (photos reviewed per day). Import merges with existing data without deleting it.',
+      exportHistory: 'Export history',
+      importHistory: 'Import history',
+      historyExported: 'History exported.',
+      historyImported: (n) => `History imported: ${n} day${n === 1 ? '' : 's'}.`,
+      historyImportFail: 'Could not import that file.',
+      estimatedReview: 'Estimated Review:',
+      selectPlaceholder: 'Select...',
+      clearLabel: 'Clear',
+      noResultsFound: 'No results found',
+      showingFilteredCount: (shown, total) => `Showing ${shown} of ${total} — type to filter`,
+    },
+    pt: {
+      settings: 'Configurações',
+      close: 'Fechar',
+      viewReleases: 'Ver novidades',
+      reportIssue: 'Relatar problema',
+      aboutJetPhotosPlus: 'Sobre o JetPhotos+',
+      donate: 'Doar',
+      analyzing: 'Analisando página...',
+      likeMissing: 'Curtir fotos faltantes',
+      missing: 'faltando',
+      allLiked: 'Tudo curtido!',
+      allLikedToast: 'Todas as fotos desta página já estão curtidas',
+      experimental: 'Experimental',
+      languageSection: 'Idioma',
+      languageLabel: 'Idioma da extensão',
+      languageHelp: 'Escolha o idioma de exibição da interface do JetPhotos+.',
+      languageOptionEn: 'English',
+      languageOptionPt: 'Português (Brasil)',
+      multiPageSection: 'Listagens de fotos',
+      multiPageLoader: 'Mais fotos por página',
+      multiPageLoaderHelp: 'Carrega páginas extras automaticamente na grade atual para visualizar e curtir mais fotos de uma vez. Desative em dispositivos mais lentos.',
+      photosPerPage: 'Fotos por página',
+      photosPerPageHelp: 'Baseado em 52 fotos por página do JetPhotos.',
+      photosPerPageOption: (count, pages) => `${count} fotos (${pages} páginas)`,
+      showingPagesRange: (startPage, endPage) => `Mostrando páginas ${startPage}\u2013${endPage}`,
+      quickPreview: 'Pré-visualização rápida',
+      quickPreviewHelp: 'Adiciona um botão discreto nas miniaturas para ampliar a foto em tamanho real e curtir sem sair da página.',
+      quickPreviewBtn: 'Pré-visualização rápida',
+      quickPreviewPrev: 'Anterior',
+      quickPreviewNext: 'Próxima',
+      quickPreviewBy: (name) => `Por ${name}`,
+      openPhotoPage: 'Abrir foto',
+      likePhoto: 'Curtir',
+      likedPhoto: 'Curtida',
+      backToTop: 'Voltar ao topo',
+      rateLimitPaused: 'Limite de requisições do JetPhotos atingido — carregamento extra pausado.',
+      appearanceSection: 'Aparência e ferramentas',
+      diagnosticsSection: 'Diagnóstico',
+      loadingMorePages: (loaded, target, pageNum) => `Carregando página ${pageNum} (${loaded} / ${target} fotos)...`,
+      loadedPagesSummary: (totalPhotos, startPage, endPage) => startPage === endPage
+        ? `Mostrando ${totalPhotos} fotos (Página ${startPage})`
+        : `Mostrando ${totalPhotos} fotos (Páginas ${startPage}\u2013${endPage})`,
+      loadNextPageBtn: (nextPageNum) => `Carregar mais 52 fotos (Página ${nextPageNum})`,
+      pageDividerLabel: (pageNum, count) => `Página ${pageNum} · ${count} fotos`,
+      releaseUpdateAvailable: () => 'Atualização disponível',
+      releaseUpdateBodyDirect: 'Uma nova versão do JetPhotos+ está pronta para baixar no GitHub.',
+      releaseUpdateBodyPage: 'Uma nova versão do JetPhotos+ foi publicada no GitHub Releases.',
+      downloadUpdate: 'Baixar atualização',
+      viewReleasePage: 'Notas da versão',
+      updateRemindLater: 'Depois',
+      updateSkipVersion: 'Ignorar',
+      updateWhatsNew: 'Novidades',
+      updateHowToInstall: 'Como instalar',
+      updateHowToSteps: [
+        'Baixe e extraia o arquivo ZIP na pasta da extensão.',
+        'Abra chrome://extensions (com o Modo de desenvolvedor ativado).',
+        'Clique em Recarregar no JetPhotos+ ou Carregar sem compactação.'
+      ],
+      updatesSection: 'Atualizações',
+      updateCheckNow: 'Verificar agora',
+      updateChecking: 'Verificando...',
+      updateUpToDate: 'Atualizado',
+      updateAvailableShort: (ver) => `${ver} disponível`,
+      updateCheckFailed: 'Não foi possível conectar ao GitHub agora.',
+      updateViewDetails: 'Ver atualização',
+      updateLastChecked: (when) => `Última verificação ${when}`,
+      updateTimeJustNow: 'agora mesmo',
+      updateTimeMinsAgo: (m) => `há ${m} min`,
+      updateTimeHoursAgo: (h) => `há ${h} h`,
+      updateTimeDaysAgo: (d) => `há ${d} d`,
+      updateNeverChecked: 'Verifica o GitHub automaticamente em segundo plano.',
+      siteDarkMode: 'Modo escuro do site (beta)',
+      siteDarkModeHelp: 'Escurece o JetPhotos e a interface da extensão. As fotos e cores da marca não são alteradas.',
+      hideEmailHeader: 'Mostrar nome de exibição no topo',
+      hideEmailHeaderHelp: 'Exibe o nome do seu perfil no JetPhotos em vez do e-mail na barra superior. Passe o mouse ou abra o menu da conta para ver o e-mail.',
+      accountTooltip: (email) => `Conta: ${email}`,
+      queueEstimator: 'Estimador de dias na fila (beta)',
+      queueEstimatorHelp: 'Estima quanto tempo sua foto pode levar para ser avaliada em queue.php.',
+      queueEstimate: 'Estimativa de fila JetPhotos+',
+      likeWidgetLabel: 'JETPHOTOS+ · Curtidas',
+      screenedToday: 'Avaliadas hoje:',
+      dailyAverage: 'Média diária:',
+      dailyRatePerDay: (n) => `~${Math.round(n).toLocaleString('pt-BR')}/dia`,
+      estimatedQueueTime: 'Tempo de espera:',
+      lastCollection: 'Última coleta:',
+      collectingHistory: 'Coletando...',
+      noHistoryNote: 'A média será calculada após o primeiro dia completo.',
+      avgClosed: (n) => `Média ${n === 1 ? 'do último dia completo' : `dos últimos ${n} dias completos`}`,
+      collectNow: 'Coletar agora',
+      collecting: 'Coletando...',
+      noPhotosQueue: 'Você não tem fotos na fila no momento.',
+      photosAhead: (n, eta) => `${n.toLocaleString('pt-BR')} fotos na frente — ${eta}`,
+      noRate: 'sem dados de ritmo da fila ainda',
+      queueReadError: 'Não foi possível ler os dados da fila nesta página.',
+      buildingHistory: 'Construindo histórico automático do ritmo da fila. Usando o maior Total Screened de hoje por enquanto; após alguns dias, será usada a média dos dias completos.',
+      rateToday: 'maior Total Screened observado hoje',
+      rateClosed: (n) => `média ${n === 1 ? 'do último dia completo' : `dos últimos ${n} dias completos`}`,
+      ratePeriod: 'Total Screened de hoje (histórico ainda calibrando)',
+      rateSnapshot: (n) => `${n} dia${n === 1 ? '' : 's'} monitorado${n === 1 ? '' : 's'}`,
+      rateFallback: 'estimativa provisória durante a calibração',
+      currentRate: (n, basis) => `Ritmo atual: <b>~${Math.round(n).toLocaleString('pt-BR')} fotos/dia</b>${basis ? ` (${basis})` : ''}`,
+      generalEta: (eta) => `Estimativa geral de espera: <b>${eta}</b>`,
+      queueTotal: (n) => `Fila total do site: ${n.toLocaleString('pt-BR')} fotos.`,
+      timezoneAhead: (n) => ` O horário do site está ${Math.abs(n)} dia(s) à frente do seu computador.`,
+      timezoneBehind: (n) => ` O horário do site está ${Math.abs(n)} dia(s) atrás do seu computador.`,
+      aroundDate: 'por volta de',
+      dayUnit: (n) => `dia${n === 1 ? '' : 's'}`,
+      estimatedSuffix: (duration, dateStr) => `≈ ${duration} estimados (${dateStr})`,
+      trackedDays: (n) => `${n} dia${n === 1 ? '' : 's'} monitorado${n === 1 ? '' : 's'}`,
+      historyData: 'Histórico da fila',
+      historyDataHelp: 'Backup do ritmo da fila (fotos avaliadas por dia). A importação mescla com os dados existentes sem apagar.',
+      exportHistory: 'Exportar histórico',
+      importHistory: 'Importar histórico',
+      historyExported: 'Histórico exportado.',
+      historyImported: (n) => `Histórico importado: ${n} dia${n === 1 ? '' : 's'}.`,
+      historyImportFail: 'Não foi possível importar este arquivo.',
+      estimatedReview: 'Previsão de análise:',
+      selectPlaceholder: 'Selecionar...',
+      clearLabel: 'Limpar',
+      noResultsFound: 'Nenhum resultado encontrado',
+      showingFilteredCount: (shown, total) => `Mostrando ${shown} de ${total} — digite para filtrar`,
+    }
   };
 
+  function getActiveLang() {
+    return currentSettings?.language === 'pt' ? 'pt' : 'en';
+  }
+
   function t(key, ...args) {
-    const value = TEXTS[key] ?? key;
+    const lang = getActiveLang();
+    const dict = TEXTS_BY_LANG[lang] || TEXTS_BY_LANG.en;
+    const value = dict[key] ?? TEXTS_BY_LANG.en[key] ?? key;
     return typeof value === 'function' ? value(...args) : value;
   }
 
@@ -1009,8 +1159,8 @@
     svg.setAttribute('aria-hidden', 'true');
     svg.style.position = 'absolute';
     svg.innerHTML = `
-      <filter id="jp-green-dark"><feColorMatrix type="matrix" values="0 0 0 0 0.239 0 0 0 0 0.863 0 0 0 0 0.518 0 0 0 1 0"/></filter>
-      <filter id="jp-green-light"><feColorMatrix type="matrix" values="0 0 0 0 0.094 0 0 0 0 0.502 0 0 0 0 0.220 0 0 0 1 0"/></filter>`;
+      <filter id="jp-green-dark" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.2392 0 0 0 0 0.8627 0 0 0 0 0.5176 0 0 0 1 0"/></filter>
+      <filter id="jp-green-light" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="0 0 0 0 0.0941 0 0 0 0 0.5020 0 0 0 0 0.2196 0 0 0 1 0"/></filter>`;
     (document.head || document.documentElement).appendChild(svg);
   }
 
@@ -2106,9 +2256,6 @@
       #jp-update-notice .jp-update-install-steps {
         margin:8px 0 0; padding-left:18px; display:flex; flex-direction:column; gap:3px; line-height:1.4;
       }
-      #jp-update-notice .jp-update-notice-preview-feedback {
-        margin-top:10px; font-size:12.5px; font-weight:500; color:var(--jp-un-badge-fg); line-height:1.4;
-      }
       #jp-update-notice .jp-update-notice-actions {
         display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:16px;
       }
@@ -2516,11 +2663,33 @@
   // ---------------------------------------------------------------------
   // Preferências (chrome.storage.local)
   // ---------------------------------------------------------------------
-  const VALID_PHOTOS_PER_PAGE = [104, 156, 208, 260];
+  const VALID_PHOTOS_PER_PAGE = [104, 156];
+  const VALID_LANGUAGES = ['en', 'pt'];
 
   function normalizePhotosPerPage(val) {
     const n = Number(val);
+    if (n > 156) return 156;
     return VALID_PHOTOS_PER_PAGE.includes(n) ? n : 104;
+  }
+
+  function normalizeLanguage(val) {
+    const raw = String(val || '').trim().toLowerCase();
+    if (raw === 'pt' || raw === 'pt-br' || raw === 'pt_br') return 'pt';
+    return 'en';
+  }
+
+  function readSyncLanguage() {
+    try {
+      const val = localStorage.getItem(SYNC_LANGUAGE_KEY);
+      if (val) return normalizeLanguage(val);
+    } catch (_) {}
+    return 'en';
+  }
+
+  function writeSyncLanguage(lang) {
+    try {
+      localStorage.setItem(SYNC_LANGUAGE_KEY, normalizeLanguage(lang));
+    } catch (_) {}
   }
 
   function readSyncMultiPageSettings() {
@@ -2561,26 +2730,36 @@
         STORAGE_KEY_MULTI_PAGE_ENABLED,
         STORAGE_KEY_PHOTOS_PER_PAGE,
         STORAGE_KEY_QUICK_PREVIEW_ENABLED,
-        STORAGE_KEY_HIDE_EMAIL_HEADER
+        STORAGE_KEY_HIDE_EMAIL_HEADER,
+        STORAGE_KEY_LANGUAGE
       ]).then(result => {
-        const siteDarkMode = result[STORAGE_KEY_SITE_DARK_MODE] === true;
+        const siteDarkMode = result[STORAGE_KEY_SITE_DARK_MODE] !== false;
         const multiPageEnabled = result[STORAGE_KEY_MULTI_PAGE_ENABLED] !== false;
         const photosPerPage = normalizePhotosPerPage(result[STORAGE_KEY_PHOTOS_PER_PAGE]);
         const quickPreviewEnabled = result[STORAGE_KEY_QUICK_PREVIEW_ENABLED] !== false;
         const hideEmailHeader = result[STORAGE_KEY_HIDE_EMAIL_HEADER] !== false;
+        const language = normalizeLanguage(result[STORAGE_KEY_LANGUAGE]);
         writeSyncDarkMode(siteDarkMode);
         writeSyncMultiPageSettings(multiPageEnabled, photosPerPage);
         writeSyncHideEmail(hideEmailHeader);
+        writeSyncLanguage(language);
         resolve({
           siteDarkMode,
           queueEstimatorEnabled: result[STORAGE_KEY_QUEUE_ESTIMATOR_ENABLED] !== false,
           multiPageEnabled,
           photosPerPage,
           quickPreviewEnabled,
-          hideEmailHeader
+          hideEmailHeader,
+          language
         });
       });
     });
+  }
+
+  function setLanguage(value) {
+    const norm = normalizeLanguage(value);
+    writeSyncLanguage(norm);
+    return setExtensionStorage({ [STORAGE_KEY_LANGUAGE]: norm });
   }
 
   function setSiteDarkMode(value) {
@@ -2660,8 +2839,8 @@
             <div id="jp-quick-preview-sub"></div>
           </div>
           <div id="jp-quick-preview-actions">
-            <button type="button" id="jp-quick-preview-prev" class="jp-qp-nav" aria-label="Previous" title="Previous"><img class="jp-icon-light" src="${getExtensionURL('icons/chevron-left-dark.png')}" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/chevron-left-light.png')}" alt=""></button>
-            <button type="button" id="jp-quick-preview-next" class="jp-qp-nav" aria-label="Next" title="Next"><img class="jp-icon-light" src="${getExtensionURL('icons/chevron-right-dark.png')}" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/chevron-right-light.png')}" alt=""></button>
+            <button type="button" id="jp-quick-preview-prev" class="jp-qp-nav" aria-label="${t('quickPreviewPrev')}" title="${t('quickPreviewPrev')}"><img class="jp-icon-light" src="${getExtensionURL('icons/chevron-left-dark.png')}" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/chevron-left-light.png')}" alt=""></button>
+            <button type="button" id="jp-quick-preview-next" class="jp-qp-nav" aria-label="${t('quickPreviewNext')}" title="${t('quickPreviewNext')}"><img class="jp-icon-light" src="${getExtensionURL('icons/chevron-right-dark.png')}" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/chevron-right-light.png')}" alt=""></button>
             <button type="button" id="jp-quick-preview-like">
               <img src="${MOBILE_LIKE_ICON_URL}" alt="" aria-hidden="true">
               <span>${t('likePhoto')}</span>
@@ -2741,7 +2920,7 @@
 
     titleEl.textContent = meta.alt || 'JetPhotos';
     const parts = [];
-    if (meta.photographer) parts.push(`By ${meta.photographer}`);
+    if (meta.photographer) parts.push(t('quickPreviewBy', meta.photographer));
     parts.push(`${index + 1} / ${quickPreviewState.cards.length}`);
     subEl.textContent = parts.join('  ·  ');
     openEl.setAttribute('href', meta.href);
@@ -3007,7 +3186,7 @@
       if (!displayName || !currentSettings.hideEmailHeader) return;
       setUsernameNodeText(usernameSpan, displayName);
       if (menuAnchor && originalEmail) {
-        menuAnchor.setAttribute('title', `Account: ${originalEmail}`);
+        menuAnchor.setAttribute('title', t('accountTooltip', originalEmail));
       }
       if (submenu && originalEmail && !submenu.querySelector('.jp-account-email-hint')) {
         const hintLi = document.createElement('li');
@@ -3310,9 +3489,10 @@
     (document.head || document.documentElement).appendChild(style);
   }
 
-  // Se o espelho síncrono já indicou modo escuro em document_start, injeta a
-  // folha de estilo completa imediatamente (antes mesmo do DOMContentLoaded).
-  if (readSyncDarkMode() === true) {
+  // Se o espelho síncrono já indicou modo escuro em document_start (ou é a
+  // primeira visita com padrão ligado), injeta a folha de estilo completa
+  // imediatamente (antes mesmo do DOMContentLoaded).
+  if (readSyncDarkMode() !== false) {
     ensureSiteDarkThemeStyle();
     document.documentElement.classList.add(SITE_DARK_HTML_CLASS);
   }
@@ -3351,12 +3531,13 @@
   let mobileHostEl = null;
   let fabModeActive = false;
   let currentSettings = {
-    siteDarkMode: false,
+    siteDarkMode: true,
     queueEstimatorEnabled: true,
     multiPageEnabled: true,
     photosPerPage: 104,
     quickPreviewEnabled: true,
-    hideEmailHeader: true
+    hideEmailHeader: true,
+    language: readSyncLanguage()
   };
   const JP_RELEASE_INFO_KEY = 'jpLatestReleaseInfo';
   const JP_RELEASE_NOTICE_KEY = 'jpReleaseNoticeShownVersion';
@@ -3367,22 +3548,8 @@
   let currentUpdateNoticeShownVersion = '';
   let currentUpdateSnoozeUntilMs = 0;
   let currentUpdateLastCheckedMs = 0;
-  let testUpdatePreviewActive = false;
   let updateNoticeTimer = null;
   let syncSettingsUpdateStatus = null;
-  const UPDATE_PREVIEW_RELEASE = Object.freeze({
-    tagName: 'v2.2.0',
-    zipUrl: 'preview-only',
-    zipName: 'jetphotosplus-v2.2.0.zip',
-    zipSize: 148200,
-    htmlUrl: 'https://github.com/samuelffer/jetphotosplus/releases/latest',
-    notes: [
-      'Redesigned Settings, Quick Preview, and Update notifications in One UI Clean style.',
-      'Smart multi-page pagination with session cache and rate-limit protection.',
-      'Added Back to Top button and display name privacy mode in the header.'
-    ],
-    isTest: true
-  });
 
   function parseUpdateVersion(value) {
     const match = String(value || '').trim().replace(/^v/i, '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
@@ -3438,16 +3605,12 @@
     } catch (_) { return fallback; }
   }
 
-  function closeUpdateNotice(isTest = false) {
+  function closeUpdateNotice() {
     if (updateNoticeTimer) { clearTimeout(updateNoticeTimer); updateNoticeTimer = null; }
     const notice = document.getElementById('jp-update-notice');
     if (notice) {
       notice.classList.add('jp-update-notice--closing');
       setTimeout(() => notice.remove(), 190);
-    }
-    if (isTest) {
-      testUpdatePreviewActive = false;
-      renderUpdateIndicator();
     }
   }
 
@@ -3463,27 +3626,25 @@
     const ts = Number(ms || 0);
     if (!ts) return t('updateNeverChecked');
     const diffMin = Math.max(0, Math.round((Date.now() - ts) / 60000));
-    if (diffMin < 1) return t('updateLastChecked', 'just now');
-    if (diffMin < 60) return t('updateLastChecked', `${diffMin}m ago`);
+    if (diffMin < 1) return t('updateLastChecked', t('updateTimeJustNow'));
+    if (diffMin < 60) return t('updateLastChecked', t('updateTimeMinsAgo', diffMin));
     const diffHr = Math.round(diffMin / 60);
-    if (diffHr < 24) return t('updateLastChecked', `${diffHr}h ago`);
-    return t('updateLastChecked', `${Math.round(diffHr / 24)}d ago`);
+    if (diffHr < 24) return t('updateLastChecked', t('updateTimeHoursAgo', diffHr));
+    return t('updateLastChecked', t('updateTimeDaysAgo', Math.round(diffHr / 24)));
   }
 
-  function snoozeUpdateNotice(isTest = false) {
-    if (!isTest) {
-      currentUpdateSnoozeUntilMs = Date.now() + JP_RELEASE_SNOOZE_MS;
-      void setExtensionStorage({ [JP_RELEASE_SNOOZE_KEY]: currentUpdateSnoozeUntilMs });
-    }
-    closeUpdateNotice(isTest);
+  function snoozeUpdateNotice() {
+    currentUpdateSnoozeUntilMs = Date.now() + JP_RELEASE_SNOOZE_MS;
+    void setExtensionStorage({ [JP_RELEASE_SNOOZE_KEY]: currentUpdateSnoozeUntilMs });
+    closeUpdateNotice();
   }
 
-  function skipUpdateVersion(version, isTest = false) {
-    if (!isTest && version) {
+  function skipUpdateVersion(version) {
+    if (version) {
       currentUpdateNoticeShownVersion = version;
       void setExtensionStorage({ [JP_RELEASE_NOTICE_KEY]: version });
     }
-    closeUpdateNotice(isTest);
+    closeUpdateNotice();
   }
 
   function showUpdateNotice(release) {
@@ -3491,7 +3652,6 @@
     document.getElementById('jp-update-notice')?.remove();
     if (updateNoticeTimer) { clearTimeout(updateNoticeTimer); updateNoticeTimer = null; }
 
-    const isTest = release?.isTest === true;
     const rawTag = String(release?.tagName || release?.tag_name || '').trim();
     const nextTag = rawTag ? (rawTag.startsWith('v') ? rawTag : `v${rawTag}`) : 'new';
     const installed = getInstalledExtensionVersion();
@@ -3549,7 +3709,7 @@
     close.className = 'jp-update-notice-close';
     close.setAttribute('aria-label', t('close'));
     close.innerHTML = `<img class="jp-icon-light" src="${getExtensionURL('icons/close-dark.png')}" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/close-light.png')}" alt="">`;
-    close.addEventListener('click', () => snoozeUpdateNotice(isTest));
+    close.addEventListener('click', () => snoozeUpdateNotice());
 
     header.append(heading, close);
     notice.appendChild(header);
@@ -3584,7 +3744,8 @@
       summary.append(summaryLabel, summaryChevron);
       const ol = document.createElement('ol');
       ol.className = 'jp-update-install-steps';
-      (TEXTS.updateHowToSteps || []).forEach(step => {
+      const steps = t('updateHowToSteps');
+      (Array.isArray(steps) ? steps : []).forEach(step => {
         const li = document.createElement('li');
         li.textContent = step;
         ol.appendChild(li);
@@ -3603,54 +3764,36 @@
     laterBtn.type = 'button';
     laterBtn.className = 'jp-update-btn-ghost';
     laterBtn.textContent = t('updateRemindLater');
-    laterBtn.addEventListener('click', () => snoozeUpdateNotice(isTest));
+    laterBtn.addEventListener('click', () => snoozeUpdateNotice());
 
     const skipBtn = document.createElement('button');
     skipBtn.type = 'button';
     skipBtn.className = 'jp-update-btn-ghost';
     skipBtn.textContent = t('updateSkipVersion');
-    skipBtn.addEventListener('click', () => skipUpdateVersion(rawTag, isTest));
+    skipBtn.addEventListener('click', () => skipUpdateVersion(rawTag));
 
     leftActions.append(laterBtn, skipBtn);
 
     const rightActions = document.createElement('div');
     rightActions.className = 'jp-update-actions-right';
 
-    if (isTest) {
-      const previewAction = document.createElement('button');
-      previewAction.type = 'button';
-      previewAction.className = 'jp-update-notice-download';
-      previewAction.textContent = hasZipAsset ? t('downloadUpdate') : t('viewReleasePage');
-      let previewFeedback = null;
-      previewAction.addEventListener('click', () => {
-        if (!previewFeedback) {
-          previewFeedback = document.createElement('div');
-          previewFeedback.className = 'jp-update-notice-preview-feedback';
-          previewFeedback.setAttribute('role', 'status');
-          notice.insertBefore(previewFeedback, actions);
-        }
-        previewFeedback.textContent = t(hasZipAsset ? 'updateTestDirectFeedback' : 'updateTestPageFeedback');
-      });
-      rightActions.appendChild(previewAction);
-    } else {
-      if (hasZipAsset && release?.htmlUrl) {
-        const notesLink = document.createElement('a');
-        notesLink.className = 'jp-update-btn-secondary';
-        notesLink.href = safeReleaseUrl({ htmlUrl: release.htmlUrl });
-        notesLink.target = '_blank';
-        notesLink.rel = 'noopener noreferrer';
-        notesLink.textContent = t('viewReleasePage');
-        rightActions.appendChild(notesLink);
-      }
-      const download = document.createElement('a');
-      download.className = 'jp-update-notice-download';
-      download.href = safeReleaseUrl(release);
-      download.target = '_blank';
-      download.rel = 'noopener noreferrer';
-      download.textContent = hasZipAsset ? t('downloadUpdate') : t('viewReleasePage');
-      download.addEventListener('click', () => setTimeout(() => snoozeUpdateNotice(false), 500));
-      rightActions.appendChild(download);
+    if (hasZipAsset && release?.htmlUrl) {
+      const notesLink = document.createElement('a');
+      notesLink.className = 'jp-update-btn-secondary';
+      notesLink.href = safeReleaseUrl({ htmlUrl: release.htmlUrl });
+      notesLink.target = '_blank';
+      notesLink.rel = 'noopener noreferrer';
+      notesLink.textContent = t('viewReleasePage');
+      rightActions.appendChild(notesLink);
     }
+    const download = document.createElement('a');
+    download.className = 'jp-update-notice-download';
+    download.href = safeReleaseUrl(release);
+    download.target = '_blank';
+    download.rel = 'noopener noreferrer';
+    download.textContent = hasZipAsset ? t('downloadUpdate') : t('viewReleasePage');
+    download.addEventListener('click', () => setTimeout(() => snoozeUpdateNotice(), 500));
+    rightActions.appendChild(download);
 
     actions.append(leftActions, rightActions);
     notice.appendChild(actions);
@@ -3666,17 +3809,14 @@
     button.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      const release = testUpdatePreviewActive ? UPDATE_PREVIEW_RELEASE : currentUpdateRelease;
-      if (release) showUpdateNotice(release);
+      if (currentUpdateRelease) showUpdateNotice(currentUpdateRelease);
     });
     return button;
   }
 
   function renderUpdateIndicator() {
-    const show = testUpdatePreviewActive || isUpdateAvailable(currentUpdateRelease);
-    const rawVersion = testUpdatePreviewActive
-      ? UPDATE_PREVIEW_RELEASE.tagName
-      : (currentUpdateRelease?.tagName || currentUpdateRelease?.tag_name || '');
+    const show = isUpdateAvailable(currentUpdateRelease);
+    const rawVersion = currentUpdateRelease?.tagName || currentUpdateRelease?.tag_name || '';
     const cleanVer = rawVersion ? (rawVersion.startsWith('v') ? rawVersion : `v${rawVersion}`) : '';
     document.querySelectorAll('.jp-plus-update-indicator').forEach(button => {
       button.hidden = !show;
@@ -3693,7 +3833,7 @@
 
   function refreshReleaseUpdateUI(announce = true) {
     renderUpdateIndicator();
-    if (!announce || testUpdatePreviewActive || !launcherHostEl || !isUpdateAvailable(currentUpdateRelease)) return;
+    if (!announce || !launcherHostEl || !isUpdateAvailable(currentUpdateRelease)) return;
     const version = currentUpdateRelease.tagName || currentUpdateRelease.tag_name;
     if (!version || currentUpdateNoticeShownVersion === version) return;
     if (Date.now() < Number(currentUpdateSnoozeUntilMs || 0)) return;
@@ -3742,6 +3882,83 @@
     return wrapper;
   }
 
+  function applyLanguageToLiveUI() {
+    if (settingsPanelEl) {
+      settingsPanelEl.setAttribute('aria-label', t('settings'));
+      const sub = settingsPanelEl.querySelector('.jp-settings-title-sub');
+      if (sub) sub.textContent = t('settings');
+      const closeBtn = settingsPanelEl.querySelector('.jp-settings-close');
+      if (closeBtn) closeBtn.setAttribute('aria-label', t('close'));
+      const body = settingsPanelEl.querySelector('.jp-settings-body');
+      if (body) {
+        const scrollTop = body.scrollTop;
+        body.innerHTML = '';
+        body.appendChild(buildSettingsMenu());
+        settingsMenuEl = body.firstElementChild;
+        body.scrollTop = scrollTop;
+      }
+    }
+
+    const submenuLinks = [
+      ['#jp-plus-releases-link', 'viewReleases'],
+      ['#jp-plus-mobile-releases-link', 'viewReleases'],
+      ['#jp-plus-issues-link', 'reportIssue'],
+      ['#jp-plus-mobile-issues-link', 'reportIssue'],
+      ['#jp-plus-about-link', 'aboutJetPhotosPlus'],
+      ['#jp-plus-mobile-about-link', 'aboutJetPhotosPlus'],
+      ['#jp-plus-settings-link', 'settings'],
+      ['#jp-plus-mobile-settings-link', 'settings']
+    ];
+    submenuLinks.forEach(([selector, key]) => {
+      const el = document.querySelector(selector);
+      if (el) el.textContent = t(key);
+    });
+    ['#jp-plus-donate-link', '#jp-plus-mobile-donate-link'].forEach(selector => {
+      const el = document.querySelector(selector);
+      if (!el) return;
+      const img = el.querySelector('img');
+      el.textContent = '';
+      if (img) el.appendChild(img);
+      el.appendChild(document.createTextNode(t('donate')));
+    });
+    const mobileFab = document.getElementById('jp-plus-mobile-fab');
+    if (mobileFab) mobileFab.setAttribute('aria-label', t('settings'));
+
+    renderUpdateIndicator();
+    if (typeof syncSettingsUpdateStatus === 'function') syncSettingsUpdateStatus();
+    if (document.getElementById('jp-like-widget-bubble')) {
+      updateBubble(lastBubbleMissing);
+    }
+
+    const btt = document.getElementById('jp-back-to-top-btn');
+    if (btt) {
+      btt.title = t('backToTop');
+      btt.setAttribute('aria-label', t('backToTop'));
+    }
+
+    const qpOverlay = document.getElementById('jp-quick-preview-overlay');
+    if (qpOverlay) {
+      qpOverlay.querySelector('#jp-quick-preview-close')?.setAttribute('aria-label', t('close'));
+      const prevBtn = qpOverlay.querySelector('#jp-quick-preview-prev');
+      if (prevBtn) { prevBtn.setAttribute('aria-label', t('quickPreviewPrev')); prevBtn.title = t('quickPreviewPrev'); }
+      const nextBtn = qpOverlay.querySelector('#jp-quick-preview-next');
+      if (nextBtn) { nextBtn.setAttribute('aria-label', t('quickPreviewNext')); nextBtn.title = t('quickPreviewNext'); }
+      const openLink = qpOverlay.querySelector('#jp-quick-preview-open');
+      if (openLink) openLink.textContent = t('openPhotoPage');
+      syncQuickPreviewLikeButton();
+    }
+    document.querySelectorAll('.jp-quick-preview-trigger').forEach(btn => {
+      btn.title = `${t('quickPreviewBtn')} (Shift+Click)`;
+      btn.setAttribute('aria-label', t('quickPreviewBtn'));
+    });
+
+    syncHeaderDisplayName();
+    updatePagingHighlights();
+    if (isQueuePage() && currentSettings.queueEstimatorEnabled) {
+      scheduleQueueRefresh();
+    }
+  }
+
   function buildSettingsMenu() {
     const menu = document.createElement('div');
     menu.id = 'jp-like-settings-menu';
@@ -3778,6 +3995,32 @@
       b.textContent = label;
       return b;
     };
+
+    // --- Section 0: Language (first option) ---
+    const languageCard = makeSection(t('languageSection'));
+    const languageRow = document.createElement('div');
+    languageRow.className = 'jp-settings-item';
+    const languageLabel = makeLabelBlock(t('languageLabel'), t('languageHelp'));
+    const languageSelect = document.createElement('select');
+    languageSelect.id = 'jp-language-select';
+    [
+      ['en', t('languageOptionEn')],
+      ['pt', t('languageOptionPt')]
+    ].forEach(([code, labelText]) => {
+      const opt = document.createElement('option');
+      opt.value = code;
+      opt.textContent = labelText;
+      languageSelect.appendChild(opt);
+    });
+    languageSelect.value = normalizeLanguage(currentSettings.language);
+    languageSelect.addEventListener('change', () => {
+      const nextLang = normalizeLanguage(languageSelect.value);
+      currentSettings.language = nextLang;
+      setLanguage(nextLang);
+      applyLanguageToLiveUI();
+    });
+    languageRow.append(languageLabel, languageSelect);
+    languageCard.append(languageRow);
 
     // --- Section 1: Photo Listings (Multi-Page Loader) ---
     const listingsCard = makeSection(t('multiPageSection'));
@@ -4034,7 +4277,7 @@
         if (avail) {
           const tag = currentUpdateRelease.tagName || currentUpdateRelease.tag_name || '';
           pill.className = 'jp-status-pill jp-status-pill--new';
-          pill.textContent = `${tag.startsWith('v') ? tag : `v${tag}`} available`;
+          pill.textContent = t('updateAvailableShort', tag.startsWith('v') ? tag : `v${tag}`);
         } else {
           pill.className = 'jp-status-pill jp-status-pill--ok';
           pill.textContent = t('updateUpToDate');
@@ -4044,22 +4287,7 @@
       if (viewBtn) viewBtn.style.display = avail ? '' : 'none';
     };
 
-    const updateTestRow = document.createElement('div');
-    updateTestRow.className = 'jp-settings-item';
-    updateTestRow.style.flexWrap = 'wrap';
-    const updateTestLabel = document.createElement('div');
-    updateTestLabel.className = 'jp-settings-row-desc';
-    updateTestLabel.style.cssText = 'margin-top:0; flex:1 1 180px;';
-    updateTestLabel.textContent = t('testUpdateNoticeHelp');
-    const updateTestButton = mkBtn(t('testUpdateNotice'));
-    updateTestButton.addEventListener('click', () => {
-      testUpdatePreviewActive = true;
-      renderUpdateIndicator();
-      setSettingsOpen(false);
-      showUpdateNotice(UPDATE_PREVIEW_RELEASE);
-    });
-    updateTestRow.append(updateTestLabel, updateTestButton);
-    updatesCard.append(updateStatusRow, updateTestRow);
+    updatesCard.append(updateStatusRow);
     setTimeout(() => { if (typeof syncSettingsUpdateStatus === 'function') syncSettingsUpdateStatus(); }, 0);
 
     menu.appendChild(inner);
@@ -4277,8 +4505,7 @@
       event.preventDefault();
       event.stopPropagation();
       setMobileMenuOpen(false);
-      const release = testUpdatePreviewActive ? UPDATE_PREVIEW_RELEASE : currentUpdateRelease;
-      if (release) showUpdateNotice(release);
+      if (currentUpdateRelease) showUpdateNotice(currentUpdateRelease);
     });
     if (currentSettings.siteDarkMode) submenu.classList.add('jp-dark');
     if (currentSettings.siteDarkMode) mhost.classList.add('jp-dark');
@@ -4359,8 +4586,7 @@
     submenu.querySelector('.jp-submenu-update-item').addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
-      const release = testUpdatePreviewActive ? UPDATE_PREVIEW_RELEASE : currentUpdateRelease;
-      if (release) showUpdateNotice(release);
+      if (currentUpdateRelease) showUpdateNotice(currentUpdateRelease);
     });
     if (currentSettings.siteDarkMode) submenu.classList.add('jp-dark');
     host.appendChild(submenu);
@@ -4719,6 +4945,9 @@
   }
 
   function formatDateShort(d) {
+    if (getActiveLang() === 'pt') {
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
     return `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
   }
 
@@ -4863,7 +5092,7 @@
       return `≈ ${wholeDays}d ${hours}h`;
     }
     if (wholeDays > 0) {
-      return `≈ ${wholeDays} day${wholeDays === 1 ? '' : 's'}`;
+      return `≈ ${wholeDays} ${t('dayUnit', wholeDays)}`;
     }
     return `≈ ${hours}h`;
   }
@@ -4876,9 +5105,9 @@
     const target = addDaysToDate(new Date(), totalHours / 24);
     let duration;
     if (wholeDays > 0 && hours > 0) {
-      duration = `${wholeDays} day${wholeDays === 1 ? '' : 's'} ${hours}h`;
+      duration = `${wholeDays} ${t('dayUnit', wholeDays)} ${hours}h`;
     } else if (wholeDays > 0) {
-      duration = `${wholeDays} day${wholeDays === 1 ? '' : 's'}`;
+      duration = `${wholeDays} ${t('dayUnit', wholeDays)}`;
     } else {
       duration = `${hours}h`;
     }
@@ -4895,18 +5124,20 @@
     const day = String(target.getDate()).padStart(2, '0');
     const month = String(target.getMonth() + 1).padStart(2, '0');
     const year = target.getFullYear();
-    const dateStr = `${month}/${day}/${year}`;
+    const dateStr = getActiveLang() === 'pt'
+      ? `${day}/${month}/${year}`
+      : `${month}/${day}/${year}`;
 
     let duration;
     if (wholeDays > 0 && hours > 0) {
-      duration = `${wholeDays} day${wholeDays === 1 ? '' : 's'} ${hours}h`;
+      duration = `${wholeDays} ${t('dayUnit', wholeDays)} ${hours}h`;
     } else if (wholeDays > 0) {
-      duration = `${wholeDays} day${wholeDays === 1 ? '' : 's'}`;
+      duration = `${wholeDays} ${t('dayUnit', wholeDays)}`;
     } else {
       duration = `${hours}h`;
     }
 
-    return `≈ ${duration} estimated (${dateStr})`;
+    return t('estimatedSuffix', duration, dateStr);
   }
 
   // Injeta (ou atualiza, se já existir) um <li> de estimativa logo após o
@@ -5105,8 +5336,9 @@
       ? collectorResult.stats?.__meta?.lastObservedAtMs
       : dailyStats.__meta?.lastObservedAtMs;
 
+    const numLocale = getActiveLang() === 'pt' ? 'pt-BR' : 'en-US';
     const timeText = lastObservedAt
-      ? new Date(lastObservedAt).toLocaleTimeString('en-US', {
+      ? new Date(lastObservedAt).toLocaleTimeString(numLocale, {
           hour: '2-digit',
           minute: '2-digit',
           hour12: false
@@ -5114,11 +5346,11 @@
       : '—';
 
     const todayText = todayScreened != null
-      ? todayScreened.toLocaleString('en-US')
+      ? todayScreened.toLocaleString(numLocale)
       : '—';
 
     const averageText = average != null
-      ? `~${Math.round(average).toLocaleString('en-US')}/day`
+      ? t('dailyRatePerDay', average)
       : t('collectingHistory');
 
     let etaText = '—';
@@ -5573,7 +5805,7 @@
   let observeTarget = null;
 
   // =======================================================================
-  // MULTI-PAGE PHOTO LOADER (52 / 104 / 156 / 208 / 260 PHOTOS PER PAGE)
+  // MULTI-PAGE PHOTO LOADER (52 / 104 / 156 PHOTOS PER PAGE)
   // Loads extra pages sequentially via hidden sandboxed iframes (bypassing
   // Cloudflare fetch restrictions), stopping image downloads immediately via
   // contentWindow.stop() once #results is parsed, with a sessionStorage
@@ -5796,7 +6028,7 @@
       if (activeEl) {
         activeEl.textContent = `${basePage}\u2013${endPage}`;
         activeEl.classList.add('jp-pager-range');
-        activeEl.setAttribute('title', `Showing pages ${basePage}\u2013${endPage}`);
+        activeEl.setAttribute('title', t('showingPagesRange', basePage, endPage));
       }
 
       // Remove os botões das páginas extras que já estão abertas nesta tela
@@ -6409,7 +6641,7 @@
 
     const placeholder = select.dataset.placeholder
       || select.querySelector('option')?.textContent?.trim()
-      || 'Select...';
+      || t('selectPlaceholder');
 
     select.style.display = 'none';
 
@@ -6435,7 +6667,7 @@
     const clearBtn = document.createElement('button');
     clearBtn.type = 'button';
     clearBtn.className = 'jp-enhancer-clear';
-    clearBtn.setAttribute('aria-label', 'Clear');
+    clearBtn.setAttribute('aria-label', t('clearLabel'));
     clearBtn.innerHTML = `<img class="jp-icon-light" src="${getExtensionURL('icons/close-dark.png')}" style="width:12px;height:12px;" alt=""><img class="jp-icon-dark" src="${getExtensionURL('icons/close-light.png')}" style="width:12px;height:12px;" alt="">`;
 
     function updateClearVisibility() {
@@ -6479,7 +6711,7 @@
         if (!filtered.length) {
           const noResults = document.createElement('div');
           noResults.className = 'jp-enhancer-no-results';
-          noResults.textContent = 'No results found';
+          noResults.textContent = t('noResultsFound');
           dropdown.appendChild(noResults);
           return;
         }
@@ -6492,7 +6724,7 @@
         if (hasMore) {
           const counter = document.createElement('div');
           counter.className = 'jp-enhancer-counter';
-          counter.textContent = `Showing ${MAX_RENDERED} of ${filtered.length} — type to filter`;
+          counter.textContent = t('showingFilteredCount', MAX_RENDERED, filtered.length);
           fragment.appendChild(counter);
         }
 
