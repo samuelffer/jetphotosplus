@@ -127,7 +127,7 @@
   // do usuário entre sessões/páginas.
   const STORAGE_KEY_SITE_DARK_MODE = 'jpSiteDarkMode'; // boolean, padrão true
   const STORAGE_KEY_QUEUE_ESTIMATOR_ENABLED = 'jpQueueEstimatorEnabled'; // boolean, padrão true
-  const STORAGE_KEY_MULTI_PAGE_ENABLED = 'jpMultiPageLoaderEnabled'; // boolean, padrão true
+  const STORAGE_KEY_MULTI_PAGE_ENABLED = 'jpMultiPageLoaderEnabled'; // boolean, padrão false
   const STORAGE_KEY_PHOTOS_PER_PAGE = 'jpPhotosPerPage'; // number: 104 | 156
   const STORAGE_KEY_QUICK_PREVIEW_ENABLED = 'jpQuickPreviewEnabled'; // boolean, padrão true
   const STORAGE_KEY_HIDE_EMAIL_HEADER = 'jpHideEmailHeader'; // boolean, padrão true
@@ -852,10 +852,10 @@
   }
 
   function handleLikeNetResult(event) {
-    const { id, action, ok } = event.detail || {};
+    const { id, action, ok, alreadyLiked } = event.detail || {};
     if (!id || !action) return; // sem ID/ação reconhecidos: não dá pra casar com nenhuma foto
 
-    if (ok) {
+    if (ok || (action === 'add' && alreadyLiked)) {
       if (action === 'add') {
         markPhotoLikedInCache(id);
         syncPhotoVisualById(id, true);
@@ -987,7 +987,9 @@
       if (json && typeof json.status === 'string') {
         const st = json.status.trim().toLowerCase();
         if (st === 'success' || st === 'ok') return true;
-        if (st === 'failed' || st === 'error' || st === 'fail') return false;
+        if (st === 'failed' || st === 'error' || st === 'fail') {
+          return /already\s*(liked|favorited)/i.test(String(json.message || ''));
+        }
       }
       if (json && typeof json.success === 'boolean') return json.success;
       if (json && typeof json.ok === 'boolean') return json.ok;
@@ -1103,7 +1105,14 @@
         if (existingStat) existingStat.remove();
         return;
       }
-      if (existingStat) return; // já injetado e ainda necessário nesse layout
+      if (existingStat) {
+        const existingBtn = existingStat.querySelector('.' + MOBILE_LIKE_BTN_CLASS);
+        const cardPhotoId = card.dataset.photo;
+        if (existingBtn && !existingBtn.classList.contains('jp-mobile-like-btn--pending')) {
+          applyMobileButtonState(existingBtn, nativeAnchor ? isAlreadyLiked(nativeAnchor, card) : isPhotoLikedInCache(cardPhotoId));
+        }
+        return; // já injetado e ainda necessário nesse layout
+      }
 
       const statsRow = card.querySelector('.result__stats');
       if (!statsRow) return; // estrutura diferente do esperado: não sabemos onde encaixar, não injeta
@@ -2693,12 +2702,12 @@
   }
 
   function readSyncMultiPageSettings() {
-    let multiPageEnabled = true;
+    let multiPageEnabled = false;
     let photosPerPage = 104;
     try {
       const mp = localStorage.getItem(SYNC_MULTI_PAGE_KEY);
-      if (mp === '0') multiPageEnabled = false;
-      else if (mp === '1') multiPageEnabled = true;
+      if (mp === '1') multiPageEnabled = true;
+      else if (mp === '0') multiPageEnabled = false;
       const ppp = localStorage.getItem(SYNC_PHOTOS_PER_PAGE_KEY);
       if (ppp) photosPerPage = normalizePhotosPerPage(ppp);
     } catch (_) {}
@@ -2734,7 +2743,7 @@
         STORAGE_KEY_LANGUAGE
       ]).then(result => {
         const siteDarkMode = result[STORAGE_KEY_SITE_DARK_MODE] !== false;
-        const multiPageEnabled = result[STORAGE_KEY_MULTI_PAGE_ENABLED] !== false;
+        const multiPageEnabled = result[STORAGE_KEY_MULTI_PAGE_ENABLED] === true;
         const photosPerPage = normalizePhotosPerPage(result[STORAGE_KEY_PHOTOS_PER_PAGE]);
         const quickPreviewEnabled = result[STORAGE_KEY_QUICK_PREVIEW_ENABLED] !== false;
         const hideEmailHeader = result[STORAGE_KEY_HIDE_EMAIL_HEADER] !== false;
@@ -3533,7 +3542,7 @@
   let currentSettings = {
     siteDarkMode: true,
     queueEstimatorEnabled: true,
-    multiPageEnabled: true,
+    multiPageEnabled: false,
     photosPerPage: 104,
     quickPreviewEnabled: true,
     hideEmailHeader: true,
@@ -4217,7 +4226,7 @@
     updateStatusText.style.cssText = 'min-width:0; flex:1 1 180px;';
     const updateVersionTitle = document.createElement('span');
     updateVersionTitle.className = 'jp-settings-row-title';
-    const installedVer = getInstalledExtensionVersion() || '2.1.0';
+    const installedVer = getInstalledExtensionVersion() || '2.1.1';
     const versionLabelSpan = document.createElement('span');
     versionLabelSpan.textContent = `JetPhotos+ v${installedVer}`;
     const statusPill = document.createElement('span');
@@ -4785,6 +4794,11 @@
           applyMobileButtonState(anchor, liked);
         } else if (anchor) {
           if (liked) forceLikedVisual(anchor); else revokeLikedVisual(anchor);
+          card?.querySelectorAll?.('.' + MOBILE_LIKE_BTN_CLASS).forEach(btn => {
+            if (!btn.classList.contains('jp-mobile-like-btn--pending')) {
+              applyMobileButtonState(btn, liked);
+            }
+          });
         }
         if (!liked) missing++;
       });
@@ -4826,8 +4840,7 @@
     if (isLiking) return 0; // já tem uma leva rodando, ignora clique duplo
     const cards = findPhotoCards();
     const targets = cards
-      .filter(({ anchor, card }) => !isAlreadyLiked(anchor, card))
-      .map(({ anchor }) => anchor);
+      .filter(({ anchor, card }) => !isAlreadyLiked(anchor, card));
 
     if (!targets.length) {
       if (onDone) onDone();
@@ -4852,11 +4865,23 @@
       }
       // Um .click() que lance (handler do próprio site) não pode quebrar a
       // corrente da leva — essa foto fica pra próxima e o resto continua.
+      // Re-checa isAlreadyLiked() antes do clique caso o sync em segundo plano
+      // tenha marcado a foto como curtida durante a leva (evita enviar removeFavorite).
       // Nota: durante a leva em massa não chamamos popLikeElement() nem
       // updateBubble() por card porque ambos forçam layout reflow (offsetWidth)
       // 100+ vezes enquanto o spinner oculta o contador.
+      const { anchor, card } = targets[i];
+      const photoId = getPhotoId(anchor, card);
       try {
-        targets[i].click();
+        if (isAlreadyLiked(anchor, card)) {
+          if (photoId) syncPhotoVisualById(photoId, true);
+        } else {
+          anchor.click();
+          // Optimistically light up the mobile button only (never pre-add
+          // .social__link--active before anchor.click(), or JetPhotos' jQuery
+          // handler would see it as already active and send removeFavorite).
+          card?.querySelectorAll?.('.' + MOBILE_LIKE_BTN_CLASS).forEach(btn => applyMobileButtonState(btn, true));
+        }
       } catch (clickError) {
         console.error('[JetPhotos+] Clique ignorado (handler do site lançou):', clickError);
       }

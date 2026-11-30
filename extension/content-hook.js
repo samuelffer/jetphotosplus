@@ -25,39 +25,46 @@
     return null;
   }
 
-  function parseSuccess(bodyText, httpOk) {
-    if (!httpOk || typeof bodyText !== 'string') return false;
+  function parseResponse(bodyText, httpOk) {
+    if (!httpOk || typeof bodyText !== 'string') return { ok: false, alreadyLiked: false };
     const trimmed = bodyText.trim();
-    if (!trimmed || trimmed.startsWith('<')) return false;
+    if (!trimmed || trimmed.startsWith('<')) return { ok: false, alreadyLiked: false };
 
     const lower = trimmed.toLowerCase();
-    if (lower === 'true') return true;
-    if (lower === 'false') return false;
+    if (lower === 'true') return { ok: true, alreadyLiked: false };
+    if (lower === 'false') return { ok: false, alreadyLiked: false };
 
     try {
       const json = JSON.parse(trimmed);
-      if (typeof json === 'boolean') return json;
+      if (typeof json === 'boolean') return { ok: json, alreadyLiked: false };
       if (json && typeof json.status === 'string') {
         const st = json.status.trim().toLowerCase();
-        if (st === 'success' || st === 'ok') return true;
-        if (st === 'failed' || st === 'error' || st === 'fail') return false;
+        if (st === 'success' || st === 'ok') return { ok: true, alreadyLiked: false };
+        if (st === 'failed' || st === 'error' || st === 'fail') {
+          const msg = String(json.message || '');
+          const alreadyLiked = /already\s*(liked|favorited)/i.test(msg);
+          return { ok: alreadyLiked, alreadyLiked };
+        }
       }
-      if (json && typeof json.success === 'boolean') return json.success;
-      if (json && typeof json.ok === 'boolean') return json.ok;
+      if (json && typeof json.success === 'boolean') return { ok: json.success, alreadyLiked: false };
+      if (json && typeof json.ok === 'boolean') return { ok: json.ok, alreadyLiked: false };
     } catch (_) {
-      return false;
+      return { ok: false, alreadyLiked: false };
     }
-    return false;
+    return { ok: false, alreadyLiked: false };
   }
 
-  function notify(url, ok, method) {
+  function notify(url, result, method) {
     try {
       const parsed = parseLikeAction(url);
       if (!parsed) return;
+      const ok = typeof result === 'object' ? Boolean(result?.ok) : Boolean(result);
+      const alreadyLiked = typeof result === 'object' ? Boolean(result?.alreadyLiked) : false;
       window.dispatchEvent(new CustomEvent(EVENT_NAME, {
         detail: {
           url: String(url || ''),
-          ok: !!ok,
+          ok,
+          alreadyLiked,
           method: String(method || ''),
           id: parsed.id,
           action: parsed.action
@@ -80,10 +87,10 @@
             const httpOk = !!(res && res.ok);
             // Clone before reading so the page can still consume the original response body.
             res.clone().text()
-              .then(text => notify(url, parseSuccess(text, httpOk), method))
-              .catch(() => notify(url, httpOk, method));
+              .then(text => notify(url, parseResponse(text, httpOk), method))
+              .catch(() => notify(url, { ok: httpOk, alreadyLiked: false }, method));
           },
-          () => notify(url, false, method)
+          () => notify(url, { ok: false, alreadyLiked: false }, method)
         );
       }
       return result;
@@ -109,7 +116,7 @@
         } catch (_) {
           // responseType may not expose responseText; fall back to HTTP status.
         }
-        notify(this.__jpUrl, parseSuccess(bodyText, httpOk), this.__jpMethod);
+        notify(this.__jpUrl, parseResponse(bodyText, httpOk), this.__jpMethod);
       });
     }
     return OrigSend.apply(this, arguments);
